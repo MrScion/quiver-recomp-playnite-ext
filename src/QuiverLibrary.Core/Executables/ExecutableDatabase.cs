@@ -97,7 +97,7 @@ namespace QuiverLibrary.Core.Executables
                 return current != null && local.Remove(current);
             }
 
-            var detected = state.IsInstalled ? Detect(app, state.InstallDirectory) : null;
+            var detected = state.IsInstalled ? Detect(app, state.InstallDirectory, state.QuiverPrograms) : null;
             if (detected == null)
             {
                 // Uninstalled apps keep what was found: the folder may come back with the same programs.
@@ -136,7 +136,7 @@ namespace QuiverLibrary.Core.Executables
         }
 
         /// <summary>An automatic entry when the app has more than one candidate besides the helpers; null otherwise.</summary>
-        internal static ExecutableEntry Detect(QuiverApp app, string dir)
+        internal static ExecutableEntry Detect(QuiverApp app, string dir, IList<string> quiverPrograms = null)
         {
             if (string.IsNullOrWhiteSpace(dir) || !Directory.Exists(dir) ||
                 File.Exists(Path.Combine(dir, QuiverLibraryData.WindowsInstallerReceiptFileName)))
@@ -144,7 +144,7 @@ namespace QuiverLibrary.Core.Executables
                 return null;
             }
 
-            var play = QuiverLibraryData.ResolveExecutable(dir);
+            var play = QuiverLibraryData.ResolveExecutable(dir, quiverPrograms);
             var others = ExecutablePlanner.AutomaticOthers(dir, play);
             if ((play == null ? 0 : 1) + others.Count < 2)
             {

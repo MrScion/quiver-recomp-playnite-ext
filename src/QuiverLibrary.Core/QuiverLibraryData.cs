@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text.RegularExpressions;
 
 namespace QuiverLibrary.Core
 {
@@ -43,6 +44,20 @@ namespace QuiverLibrary.Core
             DataRoot = dataRoot;
         }
 
+        /// <summary>The library of <paramref name="install"/>: Quiver Launcher 3's <c>apps.json</c>, or version 4's files.</summary>
+        public static QuiverLibraryData For(QuiverInstallation install)
+        {
+            return install.IsV4 ? new QuiverV4LibraryData(install.DataRoot, install.LegacyDataRoot) : new QuiverLibraryData(install.DataRoot);
+        }
+
+        /// <summary>Quiver Launcher 4's library.</summary>
+        public virtual bool IsV4 => false;
+
+        /// <summary>The file that lists the library's apps (for messages).</summary>
+        public virtual string LibraryFilePath => AppsJsonPath;
+
+        public virtual bool HasLibraryFile => HasAppsJson;
+
         public string AppsJsonPath => Path.Combine(DataRoot, AppsJsonFileName);
 
         /// <summary>
@@ -56,7 +71,7 @@ namespace QuiverLibrary.Core
         public bool HasAppsJson => File.Exists(AppsJsonPath);
 
         /// <summary><c>settings.json</c> → <c>AppsPath</c>, or <c>&lt;root&gt;\Apps</c> when empty.</summary>
-        public string AppsFolder
+        public virtual string AppsFolder
         {
             get
             {
@@ -71,7 +86,7 @@ namespace QuiverLibrary.Core
         }
 
         /// <summary>Apps with a folder name, one per folder name (it is Quiver's unique key; names repeat).</summary>
-        public List<QuiverApp> LoadApps()
+        public virtual List<QuiverApp> LoadApps()
         {
             if (!HasAppsJson)
             {
@@ -98,7 +113,7 @@ namespace QuiverLibrary.Core
                 : Path.Combine(appsFolder, app.FolderName);
         }
 
-        public QuiverAppState GetState(QuiverApp app, string appsFolder)
+        public virtual QuiverAppState GetState(QuiverApp app, string appsFolder)
         {
             var dir = GetInstallDirectory(app, appsFolder);
             var state = new QuiverAppState { App = app, InstallDirectory = dir };
@@ -182,13 +197,26 @@ namespace QuiverLibrary.Core
         /// picked in Quiver (<c>selected_executable.txt</c>) only settles a remaining tie.
         /// Returns null if it still can't be decided without asking the user.
         /// </summary>
-        public static string ResolveExecutable(string dir)
+        public static string ResolveExecutable(string dir) => ResolveExecutable(dir, null);
+
+        /// <summary>
+        /// <see cref="ResolveExecutable(string)"/> with Quiver Launcher 4's choice (<see cref="QuiverAppState.QuiverPrograms"/>)
+        /// in place of <c>selected_executable.txt</c>: an absolute program (picked by the player, or installed by a
+        /// Windows installer) is used as it is; file name patterns only settle a tie, as Quiver's choice always did.
+        /// </summary>
+        public static string ResolveExecutable(string dir, IList<string> quiverPrograms)
         {
             try
             {
                 if (string.IsNullOrWhiteSpace(dir) || !Directory.Exists(dir))
                 {
                     return null;
+                }
+
+                var program = quiverPrograms?.FirstOrDefault(p => !string.IsNullOrWhiteSpace(p) && Path.IsPathRooted(p));
+                if (program != null)
+                {
+                    return IsUsableExecutable(program) ? program : null;
                 }
 
                 if (File.Exists(Path.Combine(dir, WindowsInstallerReceiptFileName)))
@@ -213,6 +241,11 @@ namespace QuiverLibrary.Core
                 if (games.Count == 1)
                 {
                     return games[0];
+                }
+
+                if (quiverPrograms != null && quiverPrograms.Count > 0)
+                {
+                    return games.FirstOrDefault(g => MatchesProgram(dir, g, quiverPrograms));
                 }
 
                 var selected = ReadSelectedExecutable(dir);
@@ -264,6 +297,41 @@ namespace QuiverLibrary.Core
             {
                 return null;
             }
+        }
+
+        /// <summary>
+        /// Whether <paramref name="file"/> is one of Quiver Launcher 4's programs: a pattern with a folder
+        /// (<c>recomp/build/game.exe</c>) is matched against the path inside the app folder, one without against the
+        /// file name; <c>*</c> and <c>?</c> are wildcards.
+        /// </summary>
+        public static bool MatchesProgram(string dir, string file, IEnumerable<string> patterns)
+        {
+            var root = dir.TrimEnd(Path.DirectorySeparatorChar);
+            var relative = file.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)
+                ? file.Substring(root.Length + 1).Replace('\\', '/')
+                : Path.GetFileName(file);
+            foreach (var pattern in patterns ?? Enumerable.Empty<string>())
+            {
+                if (string.IsNullOrWhiteSpace(pattern) || Path.IsPathRooted(pattern))
+                {
+                    continue;
+                }
+
+                var p = pattern.Trim().Replace('\\', '/');
+                if (p.StartsWith("./", StringComparison.Ordinal))
+                {
+                    p = p.Substring(2);
+                }
+
+                var subject = p.Contains("/") ? relative : Path.GetFileName(file);
+                var regex = "^" + Regex.Escape(p).Replace(@"\*", ".*").Replace(@"\?", ".") + "$";
+                if (Regex.IsMatch(subject, regex, RegexOptions.IgnoreCase))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         /// <summary>The items that pass the test, or all of them when none does.</summary>
@@ -353,7 +421,7 @@ namespace QuiverLibrary.Core
         }
 
         /// <summary>Same test as Quiver's <c>WindowsInstallerService.IsExecutable</c>.</summary>
-        private static bool IsUsableExecutable(string path)
+        internal static bool IsUsableExecutable(string path)
         {
             return !string.IsNullOrWhiteSpace(path) && Path.IsPathRooted(path) &&
                    path.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) && File.Exists(path);
@@ -366,7 +434,7 @@ namespace QuiverLibrary.Core
                 : null;
         }
 
-        private static string ReadVersion(string dir)
+        internal static string ReadVersion(string dir)
         {
             try
             {

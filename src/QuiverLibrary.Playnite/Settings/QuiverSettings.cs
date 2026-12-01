@@ -29,13 +29,21 @@ namespace QuiverLibrary.Playnite.Settings
         public List<string> DisabledFeatures { get; set; } = new List<string>();
 
         /// <summary>
-        /// Keeps Playnite's last played time and Quiver's (<c>LastPlayed.txt</c>) the same, the
-        /// newest one winning: on game start and on every library update.
+        /// Keeps Playnite's last played time and Quiver's the same, the newest one winning: on game start and on every
+        /// library update. Quiver Launcher 3 (<c>LastPlayed.txt</c>) both ways; Quiver Launcher 4 (<c>installs.json</c>,
+        /// which this extension never writes) only from Quiver to Playnite.
         /// </summary>
         public bool SyncLastPlayed { get; set; } = true;
 
         /// <summary>Back (Select) held and then Start on an XInput gamepad closes the running recomp.</summary>
         public bool GamepadExit { get; set; } = true;
+
+        /// <summary>
+        /// Quiver Launcher 4 only: Play starts the game through Quiver (<c>--launch &lt;app id&gt;</c>), so its cloud
+        /// saves, save backups and play time work, instead of starting the game's program directly. This extension's
+        /// programs, arguments, environment and display settings then don't apply.
+        /// </summary>
+        public bool PlayThroughQuiver { get; set; }
 
         /// <summary>
         /// Creates each installed app's portable marker (usually <c>portable.txt</c>) on every library

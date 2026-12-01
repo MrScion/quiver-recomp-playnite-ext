@@ -100,6 +100,7 @@ namespace QuiverLibrary.Playnite.Settings
 
             AddCheck(root, "LOCQuiverSettingsSyncLastPlayed", "LOCQuiverSettingsSyncLastPlayedHint", nameof(QuiverSettingsViewModel.SyncLastPlayed));
             AddCheck(root, "LOCQuiverSettingsGamepadExit", "LOCQuiverSettingsGamepadExitHint", nameof(QuiverSettingsViewModel.GamepadExit));
+            AddCheck(root, "LOCQuiverSettingsPlayThroughQuiver", "LOCQuiverSettingsPlayThroughQuiverHint", nameof(QuiverSettingsViewModel.PlayThroughQuiver));
 
             root.Children.Add(Header("LOCQuiverSettingsHowItWorksHeader", 20));
             root.Children.Add(Hint(ResourceProvider.GetString("LOCQuiverSettingsHowItWorks")));

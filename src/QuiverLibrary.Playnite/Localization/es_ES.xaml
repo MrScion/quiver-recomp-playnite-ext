@@ -5,16 +5,16 @@
 
     <!-- Ajustes -->
     <sys:String x:Key="LOCQuiverSettingsFolderHeader">Carpeta de Quiver Launcher</sys:String>
-    <sys:String x:Key="LOCQuiverSettingsFolderHint">La carpeta donde descomprimiste Quiver Launcher portable (la que contiene QuiverLauncher.exe, Update.exe y la carpeta "current"). Quiver guarda ahí también su biblioteca de juegos. Déjala vacía para usar la ubicación de instalación por defecto de Quiver (%LocalAppData%\QuiverLauncher).</sys:String>
+    <sys:String x:Key="LOCQuiverSettingsFolderHint">La carpeta de tu Quiver Launcher: la del portable (la que contiene QuiverLauncher.exe; en Quiver Launcher 4, con portable.txt al lado y sus archivos en "data"; en Quiver Launcher 3, con Update.exe y la carpeta "current"), o la que usó el instalador. Déjala vacía para usar las ubicaciones de instalación por defecto (%LocalAppData%\Quiver Launcher para Quiver Launcher 4 y %LocalAppData%\QuiverLauncher para Quiver Launcher 3).</sys:String>
     <sys:String x:Key="LOCQuiverSettingsBrowse">Examinar...</sys:String>
     <sys:String x:Key="LOCQuiverSettingsStatusNotDetected">No se ha encontrado Quiver Launcher en su ubicación por defecto. Elige arriba la carpeta de tu Quiver portable.</sys:String>
     <sys:String x:Key="LOCQuiverSettingsStatusNoExe">No se ha encontrado QuiverLauncher.exe. Rutas buscadas: {0}</sys:String>
-    <sys:String x:Key="LOCQuiverSettingsStatusNoLibrary">Quiver Launcher encontrado en {0}, pero todavía no tiene biblioteca de juegos (apps.json). Abre Quiver una vez para que la cree.</sys:String>
+    <sys:String x:Key="LOCQuiverSettingsStatusNoLibrary">Quiver Launcher encontrado, pero todavía no tiene biblioteca de juegos en {0} (apps.json en Quiver Launcher 3, library.json en Quiver Launcher 4). Abre Quiver una vez para que la cree.</sys:String>
     <sys:String x:Key="LOCQuiverSettingsStatusOk">Quiver Launcher encontrado en {0}: {1} apps en su biblioteca.</sys:String>
     <sys:String x:Key="LOCQuiverSettingsGamesFolderHeader">Carpeta de juegos</sys:String>
     <sys:String x:Key="LOCQuiverSettingsGamesFolderHint">Algunas apps compilan o instalan el juego fuera de su propia carpeta (Perfect Dark Zero Reinstated, Cadence of Hyrule, Hyrule Warriors: Age of Imprisonment...). Pon esos juegos en esta carpeta y se encontrarán solos. Déjala vacía para usar la carpeta "games" que está junto a la carpeta Apps de Quiver. Para un juego instalado en cualquier otro sitio, usa "Elegir ejecutable del juego..." en el menú del juego.</sys:String>
     <sys:String x:Key="LOCQuiverSettingsSyncLastPlayed">Sincronizar la última vez jugado con Quiver Launcher</sys:String>
-    <sys:String x:Key="LOCQuiverSettingsSyncLastPlayedHint">Gana la fecha más reciente: los juegos que arrancas desde Playnite actualizan el orden "Last played" de Quiver, y los que arrancas desde Quiver actualizan Playnite en la siguiente actualización de la biblioteca. No se tocan el tiempo de juego ni el número de partidas (Quiver no los guarda).</sys:String>
+    <sys:String x:Key="LOCQuiverSettingsSyncLastPlayedHint">Gana la fecha más reciente: los juegos que arrancas desde Quiver actualizan Playnite en la siguiente actualización de la biblioteca. Con Quiver Launcher 3, los que arrancas desde Playnite también actualizan el orden "Last played" de Quiver; los archivos de Quiver Launcher 4 no se tocan nunca. No se cambian el tiempo de juego ni el número de partidas (el tiempo de juego de Quiver Launcher 4 solo pasa a los juegos que se importan por primera vez).</sys:String>
     <sys:String x:Key="LOCQuiverSettingsGamepadExit">Cerrar el juego con Select + Start en el mando</sys:String>
     <sys:String x:Key="LOCQuiverSettingsGamepadExitHint">Mantén Select (Back, View, −) y pulsa Start para cerrar el recomp que se está jugando: primero como con el botón de cerrar de su ventana y, si a los 5 segundos sigue abierto, se cierran sus programas a la fuerza (se pierde lo que no estuviera guardado). Pulsar Start primero no cuenta. Solo se ven los mandos tipo Xbox (XInput); otros mandos necesitan Steam Input, DS4Windows o reWASD.</sys:String>
     <sys:String x:Key="LOCQuiverSettingsMakePortable">Hacer portables las apps instaladas</sys:String>
@@ -26,7 +26,7 @@
     <sys:String x:Key="LOCQuiverSettingsFeaturesHeader">Características que se importan</sys:String>
     <sys:String x:Key="LOCQuiverSettingsFeaturesHint">Lo que ofrece cada port, sacado de las etiquetas de Quiver y añadido a las Características del juego en Playnite. Desmarca las que no quieras. Se aplica a los juegos nuevos que se importen, y a los que ya tienes cuando les hagas "Descargar metadatos". Las webs de mods de Quiver se añaden como enlaces y el tipo de proyecto (Recompilation, Decompilation...) como etiquetas.</sys:String>
     <sys:String x:Key="LOCQuiverSettingsHowItWorksHeader">Cómo funciona</sys:String>
-    <sys:String x:Key="LOCQuiverSettingsHowItWorks">Solo se importan las apps instaladas en Quiver: instala los juegos nuevos desde Quiver Launcher y después actualiza la biblioteca de juegos. Un juego que desinstales más tarde se queda en Playnite (con sus estadísticas) como no instalado, y se puede reinstalar desde Playnite. Quiver se encarga de los archivos de los juegos. Instalar y Desinstalar ejecutan Quiver en segundo plano; Jugar arranca directamente el ejecutable del juego (no se actualiza antes de arrancar). Usa "Quiver → Actualizar todas las apps de Quiver" en el menú principal para actualizarlos.</sys:String>
+    <sys:String x:Key="LOCQuiverSettingsHowItWorks">Solo se importan las apps instaladas en Quiver: instala los juegos nuevos desde Quiver Launcher y después actualiza la biblioteca de juegos. Un juego que desinstales más tarde se queda en Playnite (con sus estadísticas) como no instalado, y se puede reinstalar desde Playnite. Quiver se encarga de los archivos de los juegos. Con Quiver Launcher 3, Instalar y Desinstalar ejecutan Quiver en segundo plano; Quiver Launcher 4 no tiene línea de comandos, así que abren su ventana en la página del juego y Playnite espera a que lo instales o desinstales allí. Jugar arranca directamente el ejecutable del juego (no se actualiza antes de arrancar), o lo hace a través de Quiver Launcher 4 si esa opción está activada.</sys:String>
     <sys:String x:Key="LOCQuiverSettingsTabGeneral">General</sys:String>
     <sys:String x:Key="LOCQuiverSettingsTabSaves">Partidas y logros</sys:String>
     <sys:String x:Key="LOCQuiverSettingsTabDisplay">Pantalla</sys:String>
@@ -171,4 +171,16 @@
     <sys:String x:Key="LOCQuiverSetupReinstall">Volver a instalar</sys:String>
     <sys:String x:Key="LOCQuiverSetupLeftOutside" xml:space="preserve">{0} se ha desinstalado de Quiver, pero Quiver solo borra la carpeta de la app: el juego que su instalador puso en otro sitio sigue ahí:&#x0a;{1}&#x0a;Bórralo (o usa allí su propio desinstalador) si ya no lo quieres. Pulsa para abrir la carpeta.</sys:String>
 
+    <sys:String x:Key="LOCQuiverSettingsStatusOkV4">Quiver Launcher 4 encontrado (sus archivos están en {0}): {1} apps en su biblioteca.</sys:String>
+    <sys:String x:Key="LOCQuiverSettingsPlayThroughQuiver">Jugar a través de Quiver Launcher (solo Quiver Launcher 4)</sys:String>
+    <sys:String x:Key="LOCQuiverSettingsPlayThroughQuiverHint">Jugar arranca el juego a través de Quiver Launcher, como sus accesos directos de escritorio y de Steam: Quiver pone al día antes sus partidas en la nube, hace copia de las partidas al cerrarlo y cuenta su tiempo de juego. Entonces no se aplican el programa que elige esta extensión (la base de datos de ejecutables y "Elegir ejecutable del juego"), sus argumentos, variables de entorno ni ajustes de pantalla: Quiver arranca el juego a su manera. Desactivada: Jugar arranca directamente el programa del juego.</sys:String>
+    <sys:String x:Key="LOCQuiverOpenFailed">No se ha podido abrir Quiver Launcher: {0}</sys:String>
+    <sys:String x:Key="LOCQuiverInstallInQuiver">Se ha abierto Quiver Launcher en la página de {0}: instálalo allí. Playnite lo marcará como instalado cuando Quiver termine.</sys:String>
+    <sys:String x:Key="LOCQuiverInstallNotDone">No se ha instalado {0}: {1}</sys:String>
+    <sys:String x:Key="LOCQuiverWaitingInstall">Instala {0} en Quiver Launcher (se ha abierto su página). Esperando a que Quiver termine...</sys:String>
+    <sys:String x:Key="LOCQuiverWaitingUninstall">Desinstala {0} en Quiver Launcher (se ha abierto su página). Esperando a que Quiver termine...</sys:String>
+    <sys:String x:Key="LOCQuiverWaitQuiverClosed">se ha cerrado Quiver Launcher antes de terminar.</sys:String>
+    <sys:String x:Key="LOCQuiverWaitTimedOut">Quiver Launcher ha tardado demasiado; si termina más tarde, usa "Actualizar estado de instalación".</sys:String>
+    <sys:String x:Key="LOCQuiverWaitCancelled">cancelado.</sys:String>
+    <sys:String x:Key="LOCQuiverUpdateAllInQuiver">Quiver Launcher 4 actualiza él mismo sus apps (actualización automática, o desde su ventana), así que se ha abierto. Cuando termine, usa "Actualizar estado de instalación".</sys:String>
 </ResourceDictionary>

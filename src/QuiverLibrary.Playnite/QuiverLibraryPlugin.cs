@@ -24,9 +24,10 @@ namespace QuiverLibrary.Playnite
 {
     /// <summary>
     /// Imports Quiver Launcher's apps (recompilations and PC ports). Quiver stays
-    /// in charge of every file operation: Install/Uninstall/Update run Quiver's
-    /// command line, Playnite only tracks the install state and starts the
-    /// game's executable directly.
+    /// in charge of every file operation: with Quiver Launcher 3, Install/Uninstall/Update
+    /// run its command line; Quiver Launcher 4 has none, so its window is opened on the
+    /// app's page and Playnite waits for its library to change. Playnite only tracks the
+    /// install state and starts the game's executable directly (or through Quiver 4).
     /// </summary>
     public class QuiverLibraryPlugin : LibraryPlugin
     {
@@ -38,6 +39,8 @@ namespace QuiverLibrary.Playnite
         internal const string NotConfiguredNotificationId = "quiver-not-configured";
 
         internal static string LocalAppData => Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+
+        internal static string RoamingAppData => Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
 
         public override Guid Id { get; } = Guid.Parse(PluginIdentity.LibraryPluginGuid);
 
@@ -78,7 +81,7 @@ namespace QuiverLibrary.Playnite
             return settings;
         }
 
-        internal QuiverInstallation FindInstallation() => QuiverInstallation.Detect(LoadSettings().QuiverFolder, LocalAppData);
+        internal QuiverInstallation FindInstallation() => QuiverInstallation.Detect(LoadSettings().QuiverFolder, LocalAppData, RoamingAppData);
 
         internal QuiverInstallation RequireInstallation()
         {
@@ -92,12 +95,14 @@ namespace QuiverLibrary.Playnite
             return install;
         }
 
-        internal QuiverLibraryData GetData()
+        internal QuiverLibraryData GetData() => GetData(RequireInstallation());
+
+        internal QuiverLibraryData GetData(QuiverInstallation install)
         {
-            var data = new QuiverLibraryData(RequireInstallation().DataRoot);
-            if (!data.HasAppsJson)
+            var data = QuiverLibraryData.For(install);
+            if (!data.HasLibraryFile)
             {
-                throw new Exception(string.Format(Loc("LOCQuiverAppsJsonMissing"), data.AppsJsonPath));
+                throw new Exception(string.Format(Loc("LOCQuiverAppsJsonMissing"), data.LibraryFilePath));
             }
 
             return data;
@@ -164,6 +169,120 @@ namespace QuiverLibrary.Playnite
             var app = data.FindApp(folderName);
             return app == null ? null : data.GetState(app, data.AppsFolder);
         }
+
+        #region Quiver Launcher 4 (no command line)
+
+        internal enum QuiverWait
+        {
+            Done,
+            Cancelled,
+            QuiverClosed,
+            TimedOut,
+        }
+
+        /// <summary>How often Quiver Launcher 4's <c>installs.json</c> is read while waiting for it to change.</summary>
+        private static readonly TimeSpan QuiverPollInterval = TimeSpan.FromSeconds(3);
+
+        /// <summary>Quiver isn't taken for closed before this, so it has time to start (or to hand its link to the open one).</summary>
+        private static readonly TimeSpan QuiverStartGrace = TimeSpan.FromSeconds(30);
+
+        /// <summary>
+        /// Opens Quiver Launcher 4 on the app's page (or its home for an app with no catalog page): its link goes as
+        /// the program's argument, and a Quiver already open takes it over (links.rs). False (and an error
+        /// notification) when Quiver can't be started.
+        /// </summary>
+        internal bool OpenQuiverPage(QuiverInstallation install, QuiverApp app)
+        {
+            var link = QuiverLinks.AppPage(app?.Slug);
+            try
+            {
+                Process.Start(new ProcessStartInfo(install.LauncherExe, $"\"{link}\"")
+                {
+                    UseShellExecute = false,
+                    WorkingDirectory = Path.GetDirectoryName(install.LauncherExe),
+                });
+                Logger.Info($"Opened Quiver Launcher at {link} ({app?.FolderName}).");
+                return true;
+            }
+            catch (Exception e)
+            {
+                Logger.Error(e, $"Cannot open Quiver Launcher at {link}.");
+                Notify("open", string.Format(Loc("LOCQuiverOpenFailed"), e.Message), NotificationType.Error);
+                return false;
+            }
+        }
+
+        /// <summary>Whether a Quiver Launcher program of this install is running (its window, or its tray icon).</summary>
+        private static bool IsQuiverRunning(QuiverInstallation install)
+        {
+            try
+            {
+                return Process.GetProcessesByName(Path.GetFileNameWithoutExtension(install.LauncherExe)).Any();
+            }
+            catch
+            {
+                return true;
+            }
+        }
+
+        /// <summary>
+        /// Waits until Quiver Launcher 4 has installed (<paramref name="installed"/>) or uninstalled the app, reading
+        /// its <c>installs.json</c> every few seconds; stops when cancelled, after <paramref name="timeout"/>, or when
+        /// Quiver has been closed (after a grace period for it to start).
+        /// </summary>
+        internal QuiverWait WaitForQuiver(QuiverInstallation install, QuiverApp app, bool installed, CancellationToken token, TimeSpan timeout)
+        {
+            var started = DateTime.UtcNow;
+            var closedChecks = 0;
+            while (true)
+            {
+                try
+                {
+                    var data = new QuiverV4LibraryData(install.DataRoot);
+                    if (data.GetState(app, data.AppsFolder).IsInstalled == installed)
+                    {
+                        return QuiverWait.Done;
+                    }
+                }
+                catch (Exception e)
+                {
+                    Logger.Warn(e, $"Cannot read Quiver's installs while waiting for {app.FolderName}.");
+                }
+
+                var elapsed = DateTime.UtcNow - started;
+                if (elapsed > timeout)
+                {
+                    return QuiverWait.TimedOut;
+                }
+
+                closedChecks = elapsed > QuiverStartGrace && !IsQuiverRunning(install) ? closedChecks + 1 : 0;
+                if (closedChecks >= 2)
+                {
+                    return QuiverWait.QuiverClosed;
+                }
+
+                if (token.WaitHandle.WaitOne(QuiverPollInterval))
+                {
+                    return QuiverWait.Cancelled;
+                }
+            }
+        }
+
+        /// <summary>Why waiting for Quiver ended without the change, for messages.</summary>
+        internal static string Describe(QuiverWait result)
+        {
+            switch (result)
+            {
+                case QuiverWait.QuiverClosed:
+                    return Loc("LOCQuiverWaitQuiverClosed");
+                case QuiverWait.TimedOut:
+                    return Loc("LOCQuiverWaitTimedOut");
+                default:
+                    return Loc("LOCQuiverWaitCancelled");
+            }
+        }
+
+        #endregion
 
         public override ISettings GetSettings(bool firstRunSettings)
         {
@@ -277,7 +396,8 @@ namespace QuiverLibrary.Playnite
         /// </summary>
         public override IEnumerable<GameMetadata> GetGames(LibraryGetGamesArgs args)
         {
-            var allStates = GetData().GetStates();
+            var data = GetData();
+            var allStates = data.GetStates();
             var names = QuiverGameNaming.BuildNames(allStates.Select(s => s.App));
             var existing = PlayniteApi.Database.Games
                 .Where(g => g.PluginId == Id && !string.IsNullOrEmpty(g.GameId))
@@ -297,9 +417,9 @@ namespace QuiverLibrary.Playnite
                 var plan = PlanFor(state, executables, settings);
                 plans.Add(new KeyValuePair<QuiverAppState, ExecutablePlan>(state, plan));
                 var otherActions = OtherActionsFor(state, plan);
-                var quiverLastPlayed = syncLastPlayed && state.IsInstalled
-                    ? QuiverLastPlayed.Read(state.InstallDirectory, plan?.Play?.Path)
-                    : null;
+                var quiverLastPlayed = !syncLastPlayed || !state.IsInstalled
+                    ? null
+                    : data.IsV4 ? state.LastPlayed : QuiverLastPlayed.Read(state.InstallDirectory, plan?.Play?.Path);
                 if (existing.TryGetValue(state.App.FolderName, out var game))
                 {
                     // Playnite never changes the actions of a game it already has on re-import, nor its
@@ -310,7 +430,7 @@ namespace QuiverLibrary.Playnite
                         changed = true;
                     }
 
-                    if (syncLastPlayed && state.IsInstalled && SyncLastPlayedTime(game, state.InstallDirectory, quiverLastPlayed))
+                    if (syncLastPlayed && state.IsInstalled && SyncLastPlayedTime(game, data.IsV4 ? null : state.InstallDirectory, quiverLastPlayed))
                     {
                         changed = true;
                     }
@@ -328,6 +448,11 @@ namespace QuiverLibrary.Playnite
                     }
 
                     metadata.LastActivity = quiverLastPlayed;
+                    if (state.PlayTime > 0)
+                    {
+                        // Only for new games: Playnite's own play time of a game it already has is never replaced.
+                        metadata.Playtime = state.PlayTime;
+                    }
                     if (IsSetupPending(state, plan, executables, settings))
                     {
                         metadata.Tags = metadata.Tags ?? new HashSet<MetadataProperty>();
@@ -361,7 +486,8 @@ namespace QuiverLibrary.Playnite
 
         /// <summary>
         /// Makes Playnite's last activity and Quiver's <c>LastPlayed.txt</c> equal, the newest one winning.
-        /// Returns true when the game changed and needs saving; Quiver's file is written here.
+        /// Returns true when the game changed and needs saving; Quiver's file is written here. With a null
+        /// <paramref name="appDir"/> (Quiver Launcher 4, whose files are never written) only Playnite is updated.
         /// </summary>
         private static bool SyncLastPlayedTime(Game game, string appDir, DateTime? quiverLastPlayed)
         {
@@ -372,7 +498,7 @@ namespace QuiverLibrary.Playnite
                     game.LastActivity = quiverLastPlayed;
                     return true;
                 case LastPlayedSync.UpdateQuiver:
-                    if (!QuiverLastPlayed.Write(appDir, playnite.Value))
+                    if (appDir != null && !QuiverLastPlayed.Write(appDir, playnite.Value))
                     {
                         Logger.Warn($"Cannot write Quiver's last played time of {game.Name} in {appDir}.");
                     }
@@ -408,6 +534,12 @@ namespace QuiverLibrary.Playnite
 
             try
             {
+                if (FindInstallation()?.IsV4 == true)
+                {
+                    // Quiver Launcher 4 keeps its last played time in installs.json, which only Quiver writes.
+                    return;
+                }
+
                 var state = GetAppState(game.GameId);
                 if (state != null && state.IsInstalled && !QuiverLastPlayed.Write(state.InstallDirectory, DateTime.Now))
                 {
@@ -530,11 +662,31 @@ namespace QuiverLibrary.Playnite
                 game.Icon = new MetadataFile(app.AppIconUrl);
             }
 
+            // Quiver Launcher 4's artwork (SteamGridDB pictures chosen on quiverlauncher.com): Playnite only uses them
+            // for new games, or when "Download metadata" takes these fields from this library.
+            var cover = app.LibraryArt?.Capsule;
+            if (!string.IsNullOrWhiteSpace(cover))
+            {
+                game.CoverImage = new MetadataFile(cover);
+            }
+
+            var background = app.LibraryArt?.Hero;
+            if (!string.IsNullOrWhiteSpace(background))
+            {
+                game.BackgroundImage = new MetadataFile(background);
+            }
+
             var links = new List<Link>();
             var repositoryUrl = QuiverGameNaming.RepositoryUrl(app);
             if (repositoryUrl != null)
             {
                 links.Add(new Link("GitHub", repositoryUrl));
+            }
+
+            var websiteUrl = QuiverLinks.WebsitePage(app.Slug);
+            if (websiteUrl != null)
+            {
+                links.Add(new Link("Quiver Launcher", websiteUrl));
             }
 
             links.AddRange(QuiverTagMapping.ModLinksFor(app).Select(l => new Link(l.Key, l.Value)));
@@ -629,7 +781,7 @@ namespace QuiverLibrary.Playnite
 
             try
             {
-                return ExecutablePlanner.Plan(state.InstallDirectory, executables.Find(state.App), ChosenExecutable(settings, state.App.FolderName));
+                return ExecutablePlanner.Plan(state.InstallDirectory, executables.Find(state.App), ChosenExecutable(settings, state.App.FolderName), state.QuiverPrograms);
             }
             catch (Exception e)
             {
@@ -1015,7 +1167,7 @@ namespace QuiverLibrary.Playnite
                     continue;
                 }
 
-                var current = QuiverSetupUpdates.Fingerprint(state.InstallDirectory, state.Version);
+                var current = QuiverSetupUpdates.Fingerprint(state.InstallDirectory, state.Version, state.Build);
                 done.TryGetValue(state.App.FolderName, out var previous);
                 var plan = PlanFor(state, executables, settings);
                 var playPath = plan?.Play?.Path;
@@ -1473,8 +1625,10 @@ namespace QuiverLibrary.Playnite
             QuiverAppState state = null;
             ExecutableEntry entry = null;
             QuiverSettings settings = null;
+            AutomaticPlayController throughQuiver = null;
             try
             {
+                var install = RequireInstallation();
                 state = GetAppState(game.GameId);
                 if (state == null)
                 {
@@ -1483,6 +1637,20 @@ namespace QuiverLibrary.Playnite
                 else if (!state.IsInstalled)
                 {
                     problem = string.Format(Loc("LOCQuiverPlayNotInstalled"), game.Name);
+                }
+                else if (install.IsV4 && LoadSettings().PlayThroughQuiver && !string.IsNullOrWhiteSpace(state.App.Id))
+                {
+                    // Quiver's helper syncs the saves, starts the game and waits for it (shortcut_play.rs), so
+                    // Playnite follows the helper's process tree as it does a game's.
+                    throughQuiver = new AutomaticPlayController(game)
+                    {
+                        Name = game.Name,
+                        Type = AutomaticPlayActionType.File,
+                        Path = install.LauncherExe,
+                        Arguments = QuiverLinks.LaunchArguments(state.App.Id),
+                        WorkingDir = Path.GetDirectoryName(install.LauncherExe),
+                        TrackingMode = TrackingMode.Default,
+                    };
                 }
                 else
                 {
@@ -1501,6 +1669,13 @@ namespace QuiverLibrary.Playnite
             {
                 Logger.Error(e, $"Cannot resolve the executable of Quiver app {game.GameId}.");
                 problem = e.Message;
+            }
+
+            if (throughQuiver != null)
+            {
+                Logger.Info($"Playing {game.Name} through Quiver Launcher: {throughQuiver.Path} {throughQuiver.Arguments}");
+                yield return throughQuiver;
+                yield break;
             }
 
             if (exe == null)
@@ -1876,6 +2051,15 @@ namespace QuiverLibrary.Playnite
                 return;
             }
 
+            if (install.IsV4)
+            {
+                // No command line in Quiver Launcher 4: it updates its apps itself (its Auto Update, or Update all in
+                // its window).
+                Client.Open();
+                Notify("update", Loc("LOCQuiverUpdateAllInQuiver"), NotificationType.Info);
+                return;
+            }
+
             QuiverUpdateAllResult result = null;
             Exception error = null;
             PlayniteApi.Dialogs.ActivateGlobalProgress(progress =>
@@ -2009,6 +2193,12 @@ namespace QuiverLibrary.Playnite
             }
 
             var folderName = picked.State.App.FolderName;
+            if (install.IsV4)
+            {
+                InstallInQuiverWindow(install, picked);
+                return;
+            }
+
             QuiverCliResult result = null;
             Exception error = null;
             PlayniteApi.Dialogs.ActivateGlobalProgress(progress =>
@@ -2052,6 +2242,44 @@ namespace QuiverLibrary.Playnite
             }
 
             NotifyInstallFailed(folderName, picked.DisplayName, result, reason);
+        }
+
+        /// <summary>
+        /// Quiver Launcher 4: opens the app's page in Quiver and waits (cancellable) for the player to install it there,
+        /// then adds it to Playnite.
+        /// </summary>
+        private void InstallInQuiverWindow(QuiverInstallation install, QuiverAppOption picked)
+        {
+            var app = picked.State.App;
+            if (!OpenQuiverPage(install, app))
+            {
+                return;
+            }
+
+            var result = QuiverWait.Cancelled;
+            PlayniteApi.Dialogs.ActivateGlobalProgress(progress =>
+            {
+                result = WaitForQuiver(install, app, true, progress.CancelToken, TimeSpan.FromHours(2));
+            }, new GlobalProgressOptions(string.Format(Loc("LOCQuiverWaitingInstall"), picked.DisplayName), true));
+
+            QuiverAppState state = null;
+            try
+            {
+                state = result == QuiverWait.Done ? GetAppState(app.FolderName) : null;
+            }
+            catch (Exception e)
+            {
+                Logger.Error(e, $"Cannot read Quiver state of {app.FolderName} after installing it.");
+            }
+
+            if (state != null && state.IsInstalled)
+            {
+                AddOrRefreshInstalledGame(state, picked.DisplayName);
+                return;
+            }
+
+            Logger.Info($"Stopped waiting for Quiver Launcher to install {app.FolderName}: {result}.");
+            Notify($"install-{app.FolderName}", string.Format(Loc("LOCQuiverInstallNotDone"), picked.DisplayName, Describe(result)), NotificationType.Info);
         }
 
         /// <summary>Imports a just-installed app, or updates it if it was already in Playnite (installed and uninstalled before).</summary>

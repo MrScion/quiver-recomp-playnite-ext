@@ -5,7 +5,8 @@ A [Playnite](https://playnite.link) library extension that imports the apps from
 into your Playnite library, as a library named **Recomps** with **Quiver Launcher** as the games' source.
 
 Quiver stays in charge of everything that touches the files: Playnite only shows the
-install status and starts the games.
+install status and starts the games. Works with **Quiver Launcher 4** (its portable copy or
+its installer) and with Quiver Launcher 3.
 
 ## Features
 
@@ -14,17 +15,30 @@ install status and starts the games.
   A game uninstalled later stays in Playnite as not installed, keeping its play time and
   stats, and can be reinstalled from Playnite. The status is refreshed every time Playnite
   updates its game library.
-- **Install / Uninstall**: Playnite's buttons run Quiver in the background
-  (`--download` / `--uninstall`). Quiver does the work; Playnite only updates the status.
+- **Install / Uninstall**: Quiver does the work; Playnite only updates the status. Quiver
+  Launcher 4 has no command line, so Playnite's buttons open Quiver on the game's page
+  (`quiverlauncher://app/<slug>`): install or uninstall it there, and Playnite marks it once
+  Quiver's library (`installs.json`) has changed (cancel the wait any time; it also ends if
+  Quiver is closed). With Quiver Launcher 3 they run Quiver in the background
+  (`--download` / `--uninstall`).
 - **Play**: starts the program that runs the game directly, so play time is tracked by
   Playnite. Many ports also ship a launcher or settings tool, a second renderer or an
   editor: those become the game's other actions (game menu), for example **Setup**.
   See [Executables database](#executables-database).
-- **Last played**: Playnite's last played time and Quiver's (`LastPlayed.txt`, used by
-  its "Last played" sort) are kept in sync, the most recent one winning: starting a game
-  from Playnite updates Quiver, and games started from Quiver update Playnite on the next
-  library update. Play time and play count stay Playnite's own (Quiver has none). Can be
-  turned off in the settings.
+- **Play through Quiver Launcher** (setting, Quiver Launcher 4 only, off by default): Play
+  starts the game through Quiver (`QuiverLauncher.exe --launch <app id>`, as Quiver's own
+  desktop and Steam shortcuts do), so Quiver syncs its cloud saves first, backs the saves up
+  afterwards and counts the play time. This extension's choice of program, arguments,
+  environment and display settings don't apply then.
+- **Last played**: games started from Quiver update Playnite's last played time on the next
+  library update, the most recent one winning. Quiver Launcher 4's files are never written
+  (it keeps the time in `installs.json`); with Quiver Launcher 3, starting a game from
+  Playnite also updates Quiver's `LastPlayed.txt`. Quiver Launcher 4's play time goes to
+  games imported for the first time only; Playnite's own play time is never replaced. Can
+  be turned off in the settings.
+- **Artwork and links** (Quiver Launcher 4): the icon, cover and background chosen for the
+  app on quiverlauncher.com, and a link to its page there. Repositories and mod sites
+  still come from the Quiver Launcher 3 library left from before, when there is one.
 - **Games installed by their own installer**: some ports ship an installer or builder that
   puts the game in a folder of your choice (Tekken 6, Tekken Tag Tournament 2, Burnout
   Revenge, Super Mario Galaxy, ...). If you install the game inside the app's folder (for
@@ -56,7 +70,8 @@ install status and starts the games.
   and the CSV is rewritten every time the game closes. Import it yourself in Playnite
   Achievements' achievement editor for that game, again after unlocking more (rows are
   matched by ID, nothing is duplicated). See [Achievements](#achievements).
-- **Update**: main menu → **Recomps (Quiver Launcher) → Update all Quiver apps** runs `QuiverLauncher --update`.
+- **Update**: main menu → **Recomps (Quiver Launcher) → Update all Quiver apps** opens Quiver
+  Launcher 4, which updates its apps itself, or runs Quiver Launcher 3's `QuiverLauncher --update`.
 - Games that Quiver lists more than once (different ports of the same game) get the
   project name added, for example *Mario Kart 64 (SpaghettiKart)*.
 - English and Spanish interface.
@@ -64,33 +79,39 @@ install status and starts the games.
 ## Requirements
 
 - Playnite 10 (SDK 6.16 or newer).
-- Quiver Launcher for Windows — the portable version, or the regular install.
+- Quiver Launcher 4 for Windows (portable or installed), or Quiver Launcher 3.
 
 ## Installation
 
 1. Download `QuiverLibrary_<version>.pext` from the releases page.
 2. Double-click it (or drag it onto Playnite) and restart Playnite.
 3. Open **Add-ons → Extension settings → Libraries → Recomps** and set the
-   **Quiver Launcher folder**: the folder where you unzipped the portable Quiver (the one
-   holding `QuiverLauncher.exe`, `Update.exe` and `current\`). The settings page shows
-   whether Quiver and its library were found. Leave it empty to use Quiver's default
-   install location (`%LocalAppData%\QuiverLauncher`).
+   **Quiver Launcher folder**: the folder of Quiver's program. For a portable Quiver
+   Launcher 4, the one holding `QuiverLauncher.exe` and `portable.txt` (its files are in
+   `data\` there); for an installed one, the installer's folder (its files are in
+   `%AppData%\com.quiverlauncher.app`); for Quiver Launcher 3, the one holding
+   `QuiverLauncher.exe`, `Update.exe` and `current\`. The settings page shows which Quiver
+   and library were found. Leave it empty to use the default install locations
+   (`%LocalAppData%\Quiver Launcher`, then `%LocalAppData%\QuiverLauncher`).
+   Games keep their id across the update to Quiver Launcher 4 (the app's folder name), so
+   nothing has to be imported again.
 4. Update the game library (**Main menu → Update Game Library → Recomps**).
 
 ## Main menu (Recomps (Quiver Launcher))
 
 | Item | What it does |
 |---|---|
-| Install from Quiver library... | Searchable list of the apps in Quiver's library that aren't installed; installs the chosen one with `QuiverLauncher --download` and adds it to Playnite. Apps only in Quiver's App Catalog must be added to its library from Quiver first. |
-| Update all Quiver apps | Runs `QuiverLauncher --update` and refreshes the install status. |
+| Install from Quiver library... | Searchable list of the apps in Quiver's library that aren't installed. Quiver Launcher 4: opens the chosen one's page in Quiver and, once you have installed it there, adds it to Playnite. Quiver Launcher 3: installs it with `QuiverLauncher --download`. Apps only in Quiver's catalog must be added to its library from Quiver first. |
+| Update all Quiver apps | Quiver Launcher 4: opens Quiver, which updates its apps itself. Quiver Launcher 3: runs `QuiverLauncher --update` and refreshes the install status. |
 | Refresh install status | Re-reads Quiver's library without importing new games. |
 | Open Quiver Launcher | Opens Quiver. |
 | Settings... | Opens the extension settings. |
 
 ## Notes
 
-- Games are started without going through Quiver, so they are not updated before
-  launching. Use **Update all Quiver apps** from time to time.
+- Unless **Play through Quiver Launcher** is on, games are started without going through
+  Quiver, so they are not updated before launching (Quiver Launcher 4 updates its apps on
+  its own while it runs).
 - If a game has several executables, no database entry, and none of them can be told
   apart from the others, choose its program with **Choose game executable...** (or open it
   once from Quiver and choose the executable there).
@@ -177,6 +198,20 @@ Achievements extension knows none of these games. What the extension does today
   Rising 2 (Case Zero / Case West) sends them to a XenonLive account.
 
 ## Changelog
+
+**0.4.0**
+- Quiver Launcher 4 support. Version 4 is a rewrite with new library files and no command line: the library is
+  read from its data folder (`library.json`, `catalog.json`, `installs.json`, `apps-folder.json`; portable copy or
+  installer), games keep the same id (the app's folder name, which Quiver 4 kept for every app), Install and
+  Uninstall open Quiver on the game's page and wait for it to finish, and Update all opens Quiver. Quiver Launcher 3
+  keeps working as before.
+- New "Play through Quiver Launcher" setting (Quiver Launcher 4 only, off by default): Play runs
+  `QuiverLauncher.exe --launch <app id>`, so Quiver's cloud saves, save backups and play time work.
+- Quiver Launcher 4's last played time (read only, its files are never written), play time for newly imported
+  games, cover and background art, and a link to the app's page on quiverlauncher.com.
+- Apps without an executables database entry use the program Quiver Launcher 4 starts to settle a tie, and the
+  program the player picked in Quiver (or the one a Windows installer installed) as it is.
+- The setup reminders ("Quiver has updated ...") use the download hash Quiver Launcher 4 records.
 
 **0.3.15**
 - inFamous: Play now finds the game the setup built in the shared games folder (`{GamesDir}\<folder>\inFamous.exe

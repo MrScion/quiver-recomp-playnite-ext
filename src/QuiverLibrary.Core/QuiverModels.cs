@@ -33,6 +33,17 @@ namespace QuiverLibrary.Core
 
         [DataMember(Name = "mods")]
         public QuiverMods Mods { get; set; }
+
+        // Quiver Launcher 4 only (not in apps.json).
+
+        /// <summary>Quiver Launcher 4's id of the app (catalog id, or <c>github:owner/repo</c>): what <c>--launch</c> takes.</summary>
+        public string Id { get; set; }
+
+        /// <summary>Quiver Launcher 4's catalog slug: its page in Quiver (<c>quiverlauncher://app/&lt;slug&gt;</c>) and on the website. Empty for custom apps.</summary>
+        public string Slug { get; set; }
+
+        /// <summary>Quiver Launcher 4's artwork for the app (cover, background...); null when it has none.</summary>
+        public QuiverV4LibraryArt LibraryArt { get; set; }
     }
 
     [DataContract]
@@ -91,5 +102,19 @@ namespace QuiverLibrary.Core
         public string InstallDirectory { get; set; }
         public bool IsInstalled { get; set; }
         public string Version { get; set; }
+
+        // Quiver Launcher 4 only.
+
+        /// <summary>What identifies the installed download beyond its version (its SHA-256), for <see cref="QuiverSetupUpdates"/>.</summary>
+        public string Build { get; set; }
+
+        /// <summary>The programs Quiver starts: an absolute path, or file name patterns (see <see cref="QuiverLibraryData.ResolveExecutable(string, IList{string})"/>).</summary>
+        public List<string> QuiverPrograms { get; set; }
+
+        /// <summary>When Quiver last started it (local time).</summary>
+        public System.DateTime? LastPlayed { get; set; }
+
+        /// <summary>Seconds played in the sessions Quiver started.</summary>
+        public ulong PlayTime { get; set; }
     }
 }

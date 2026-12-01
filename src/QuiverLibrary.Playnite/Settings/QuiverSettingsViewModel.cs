@@ -54,6 +54,8 @@ namespace QuiverLibrary.Playnite.Settings
         private bool _syncLastPlayed;
         private bool _beforeGamepadExit;
         private bool _gamepadExit;
+        private bool _beforePlayThroughQuiver;
+        private bool _playThroughQuiver;
         private bool _beforeMakePortable;
         private bool _makePortable;
         private bool _beforeLudusaviBackup;
@@ -110,6 +112,12 @@ namespace QuiverLibrary.Playnite.Settings
             set => SetValue(ref _gamepadExit, value);
         }
 
+        public bool PlayThroughQuiver
+        {
+            get => _playThroughQuiver;
+            set => SetValue(ref _playThroughQuiver, value);
+        }
+
         public bool MakePortable
         {
             get => _makePortable;
@@ -159,6 +167,7 @@ namespace QuiverLibrary.Playnite.Settings
             _gamesFolder = settings.GamesFolder;
             _syncLastPlayed = settings.SyncLastPlayed;
             _gamepadExit = settings.GamepadExit;
+            _playThroughQuiver = settings.PlayThroughQuiver;
             _makePortable = settings.MakePortable;
             _ludusaviBackup = settings.LudusaviBackup;
             _achievementsExport = settings.AchievementsExport;
@@ -196,7 +205,7 @@ namespace QuiverLibrary.Playnite.Settings
 
         private void UpdateStatus()
         {
-            var install = QuiverInstallation.Detect(QuiverFolder, QuiverLibraryPlugin.LocalAppData);
+            var install = QuiverInstallation.Detect(QuiverFolder, QuiverLibraryPlugin.LocalAppData, QuiverLibraryPlugin.RoamingAppData);
             if (install == null)
             {
                 StatusIsError = true;
@@ -207,8 +216,8 @@ namespace QuiverLibrary.Playnite.Settings
                 return;
             }
 
-            var data = new QuiverLibraryData(install.DataRoot);
-            if (!data.HasAppsJson)
+            var data = QuiverLibraryData.For(install);
+            if (!data.HasLibraryFile)
             {
                 StatusIsError = true;
                 Status = string.Format(ResourceProvider.GetString("LOCQuiverSettingsStatusNoLibrary"), install.DataRoot);
@@ -218,12 +227,12 @@ namespace QuiverLibrary.Playnite.Settings
             try
             {
                 StatusIsError = false;
-                Status = string.Format(ResourceProvider.GetString("LOCQuiverSettingsStatusOk"), install.DataRoot, data.LoadApps().Count);
+                Status = string.Format(ResourceProvider.GetString(install.IsV4 ? "LOCQuiverSettingsStatusOkV4" : "LOCQuiverSettingsStatusOk"), install.DataRoot, data.LoadApps().Count);
             }
             catch (Exception ex)
             {
                 StatusIsError = true;
-                Status = string.Format(ResourceProvider.GetString("LOCQuiverAppsJsonUnreadable"), data.AppsJsonPath, ex.Message);
+                Status = string.Format(ResourceProvider.GetString("LOCQuiverAppsJsonUnreadable"), data.LibraryFilePath, ex.Message);
             }
         }
 
@@ -233,6 +242,7 @@ namespace QuiverLibrary.Playnite.Settings
             _beforeGamesFolder = GamesFolder;
             _beforeSyncLastPlayed = SyncLastPlayed;
             _beforeGamepadExit = GamepadExit;
+            _beforePlayThroughQuiver = PlayThroughQuiver;
             _beforeMakePortable = MakePortable;
             _beforeLudusaviBackup = LudusaviBackup;
             _beforeAchievementsExport = AchievementsExport;
@@ -247,6 +257,7 @@ namespace QuiverLibrary.Playnite.Settings
             GamesFolder = _beforeGamesFolder;
             SyncLastPlayed = _beforeSyncLastPlayed;
             GamepadExit = _beforeGamepadExit;
+            PlayThroughQuiver = _beforePlayThroughQuiver;
             MakePortable = _beforeMakePortable;
             LudusaviBackup = _beforeLudusaviBackup;
             AchievementsExport = _beforeAchievementsExport;
@@ -268,6 +279,7 @@ namespace QuiverLibrary.Playnite.Settings
             settings.DisabledFeatures = Features.Where(f => !f.IsEnabled).Select(f => f.Key).ToList();
             settings.SyncLastPlayed = SyncLastPlayed;
             settings.GamepadExit = GamepadExit;
+            settings.PlayThroughQuiver = PlayThroughQuiver;
             var portableTurnedOn = MakePortable && !settings.MakePortable;
             settings.MakePortable = MakePortable;
             var ludusaviTurnedOn = LudusaviBackup && !settings.LudusaviBackup;
@@ -295,7 +307,7 @@ namespace QuiverLibrary.Playnite.Settings
         {
             errors = new List<string>();
             // Empty means "Quiver's default location", which may legitimately not exist yet.
-            if (!string.IsNullOrWhiteSpace(QuiverFolder) && QuiverInstallation.FromPath(QuiverFolder) == null)
+            if (!string.IsNullOrWhiteSpace(QuiverFolder) && QuiverInstallation.FromPath(QuiverFolder, QuiverLibraryPlugin.RoamingAppData, QuiverLibraryPlugin.LocalAppData) == null)
             {
                 errors.Add(string.Format(ResourceProvider.GetString("LOCQuiverSettingsStatusNoExe"),
                     string.Join(" · ", QuiverInstallation.SearchedExePaths(QuiverFolder))));

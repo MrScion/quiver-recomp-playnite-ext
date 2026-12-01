@@ -24,7 +24,7 @@ namespace QuiverLibrary.Core.Executables
         /// Apps installed by a Windows installer only get their linked program.
         /// <paramref name="chosenPlay"/> (see <see cref="ChosenPath"/>), when it exists, replaces the play program.
         /// </summary>
-        public static ExecutablePlan Plan(string dir, ExecutableEntry entry, string chosenPlay = null)
+        public static ExecutablePlan Plan(string dir, ExecutableEntry entry, string chosenPlay = null, IList<string> quiverPrograms = null)
         {
             var plan = new ExecutablePlan();
             if (string.IsNullOrWhiteSpace(dir) || !Directory.Exists(dir))
@@ -32,7 +32,7 @@ namespace QuiverLibrary.Core.Executables
                 return plan;
             }
 
-            plan = PlanFromDatabase(dir, entry);
+            plan = PlanFromDatabase(dir, entry, quiverPrograms);
             var chosen = ChosenPath(dir, chosenPlay);
             if (chosen != null && File.Exists(chosen))
             {
@@ -172,12 +172,12 @@ namespace QuiverLibrary.Core.Executables
             return (string.IsNullOrWhiteSpace(dir) ? null : RelativePath(dir, path)) ?? path;
         }
 
-        private static ExecutablePlan PlanFromDatabase(string dir, ExecutableEntry entry)
+        private static ExecutablePlan PlanFromDatabase(string dir, ExecutableEntry entry, IList<string> quiverPrograms)
         {
             var plan = new ExecutablePlan();
             if (File.Exists(Path.Combine(dir, QuiverLibraryData.WindowsInstallerReceiptFileName)))
             {
-                plan.Play = Target(null, QuiverLibraryData.ResolveExecutable(dir), null);
+                plan.Play = Target(null, QuiverLibraryData.ResolveExecutable(dir, quiverPrograms), null);
                 return plan;
             }
 
@@ -187,7 +187,7 @@ namespace QuiverLibrary.Core.Executables
                 plan.PlayMissing = entry.Play != null && plan.Play == null;
                 if (plan.Play == null && entry.Play?.SearchSubfolders != true)
                 {
-                    plan.Play = Target(null, QuiverLibraryData.ResolveExecutable(dir), null);
+                    plan.Play = Target(null, QuiverLibraryData.ResolveExecutable(dir, quiverPrograms), null);
                 }
 
                 foreach (var other in entry.Others ?? new List<ExecutableTarget>())
@@ -202,7 +202,7 @@ namespace QuiverLibrary.Core.Executables
                 return plan;
             }
 
-            plan.Play = Target(null, QuiverLibraryData.ResolveExecutable(dir), null);
+            plan.Play = Target(null, QuiverLibraryData.ResolveExecutable(dir, quiverPrograms), null);
             plan.Others = AutomaticOthers(dir, plan.Play?.Path);
             if (plan.Others.Count > MaxAutomaticOthers)
             {

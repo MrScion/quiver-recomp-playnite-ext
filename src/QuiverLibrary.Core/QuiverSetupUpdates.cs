@@ -29,14 +29,16 @@ namespace QuiverLibrary.Core
         /// <summary>
         /// What identifies the app's current download: its version (<c>version.txt</c>) and the
         /// download's hash from <see cref="BuildFileName"/>, so a release replaced under the same tag
-        /// counts too. Null when Quiver left neither.
+        /// counts too. Null when Quiver left neither. Quiver Launcher 4 gives the hash itself (<paramref name="build"/>,
+        /// from <c>installs.json</c>, the same hash version 3 wrote); without it, version 3's file is read, so an
+        /// install brought over from version 3 keeps the fingerprint it had.
         /// </summary>
-        public static string Fingerprint(string appDir, string version)
+        public static string Fingerprint(string appDir, string version, string build = null)
         {
-            string build = null;
+            build = string.IsNullOrWhiteSpace(build) ? null : build.Trim();
             try
             {
-                var file = string.IsNullOrEmpty(appDir) ? null : Path.Combine(appDir, BuildFileName);
+                var file = build != null || string.IsNullOrEmpty(appDir) ? null : Path.Combine(appDir, BuildFileName);
                 if (file != null && File.Exists(file))
                 {
                     var lines = File.ReadAllLines(file).Select(l => l.Trim()).Where(l => l.Length > 0).ToList();
