@@ -143,6 +143,12 @@ namespace QuiverLibrary.Core.Executables
             {
                 var path = Path.Combine(dir, RecompLauncherFile.FileName);
                 var stamp = File.Exists(path) ? File.GetLastWriteTimeUtc(path) : DateTime.MinValue;
+                // Whether the port keeps its data in recompdata changes the entry (RecompLauncherFile.UsesDataFolder).
+                if (stamp != DateTime.MinValue && RecompLauncherFile.UsesDataFolder(dir))
+                {
+                    stamp = stamp.AddTicks(1);
+                }
+
                 lock (recompLauncherCache)
                 {
                     if (recompLauncherCache.TryGetValue(dir, out var cached) && cached.Key == stamp)

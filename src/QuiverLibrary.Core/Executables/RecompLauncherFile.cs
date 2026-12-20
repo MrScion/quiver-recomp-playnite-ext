@@ -21,6 +21,12 @@ namespace QuiverLibrary.Core.Executables
     /// copy its setup step was given. Every program gets <c>RECOMPLAUNCHER=1</c> (a port skips its own launcher window
     /// with it), <c>RECOMPLAUNCHER_DATA</c> and <c>RECOMPLAUNCHER_MODE=desktop</c>.
     /// </para>
+    /// <para>
+    /// All of that only when the app has a <c>recompdata</c> folder (<see cref="UsesDataFolder"/>), that is, when it was
+    /// set up the launcher's way. A port set up with its own program (Pokémon Legends: Arceus, Arceuszada) keeps its data
+    /// in its own folder and knows nothing of <c>recompdata</c>: there <c>{data}</c> is the app's folder and the launcher's
+    /// variables are left out, so it finds its game files and saves where they are.
+    /// </para>
     /// </summary>
     public class RecompLauncherFile
     {
@@ -96,6 +102,15 @@ namespace QuiverLibrary.Core.Executables
                     PrepareDone = Strings(Get(prepare, "done")),
                     Saves = Strings(Get(root, "saves")),
                 };
+                if (file.Saves.Count == 0 && Get(root, "folders") is Dictionary<string, object> folders)
+                {
+                    // Some ports give their saves only as a folder to open (Killer Instinct, UltraCombo).
+                    file.Saves = (Get(folders, "saves") as IEnumerable)?.OfType<Dictionary<string, object>>()
+                        .Select(f => Get(f, "path") as string)
+                        .Where(p => !string.IsNullOrWhiteSpace(p))
+                        .ToList() ?? new List<string>();
+                }
+
                 if (Get(start, "env") is Dictionary<string, object> env)
                 {
                     file.StartEnvironment = env.Where(p => p.Value is string)
@@ -149,7 +164,7 @@ namespace QuiverLibrary.Core.Executables
                 case "install":
                     return appDir;
                 case "data":
-                    return Path.Combine(appDir, DataFolderName);
+                    return UsesDataFolder(appDir) ? Path.Combine(appDir, DataFolderName) : appDir;
                 case "documents":
                     return Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
                 case "home":
@@ -160,6 +175,19 @@ namespace QuiverLibrary.Core.Executables
                     return Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
                 default:
                     return null;
+            }
+        }
+
+        /// <summary>Whether the app keeps its data in <see cref="DataFolderName"/> (set up the launcher's way).</summary>
+        public static bool UsesDataFolder(string appDir)
+        {
+            try
+            {
+                return !string.IsNullOrWhiteSpace(appDir) && Directory.Exists(Path.Combine(appDir, DataFolderName));
+            }
+            catch
+            {
+                return false;
             }
         }
 
@@ -233,9 +261,13 @@ namespace QuiverLibrary.Core.Executables
                 .Where(p => p.Value != null)
                 .Select(p => new EnvironmentVariable { Name = p.Key, Value = p.Value })
                 .ToList();
-            env.Add(new EnvironmentVariable { Name = "RECOMPLAUNCHER", Value = "1" });
-            env.Add(new EnvironmentVariable { Name = DataVariable, Value = Path.Combine(appDir, DataFolderName) });
-            env.Add(new EnvironmentVariable { Name = "RECOMPLAUNCHER_MODE", Value = "desktop" });
+            if (UsesDataFolder(appDir))
+            {
+                env.Add(new EnvironmentVariable { Name = "RECOMPLAUNCHER", Value = "1" });
+                env.Add(new EnvironmentVariable { Name = DataVariable, Value = Path.Combine(appDir, DataFolderName) });
+                env.Add(new EnvironmentVariable { Name = "RECOMPLAUNCHER_MODE", Value = "desktop" });
+            }
+
             return env;
         }
 
@@ -271,7 +303,7 @@ namespace QuiverLibrary.Core.Executables
                 {
                     File = play,
                     Arguments = JoinArguments(PlayArguments(appDir)),
-                    Environment = PlayEnvironment(appDir),
+                    Environment = PlayEnvironment(appDir) is var env && env.Count > 0 ? env : null,
                 },
             };
 

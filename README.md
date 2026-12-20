@@ -199,6 +199,16 @@ Achievements extension knows none of these games. What the extension does today
 
 ## Changelog
 
+**0.4.11**
+- Ports with a `recomplauncher.json` that were set up with their own program (no `recompdata` folder, such as Pokémon
+  Legends: Arceus) now find their game files and saves in their own folder, and saves listed only as folders to open
+  are found too (Killer Instinct).
+- New `{LanguageCode}` variable for play programs: Playnite's language as a two-letter code. Star Fox: Assault uses it
+  to start in your language.
+- Entries for Geist, Bloody Roar II, A Link to the Past (HD fork), Buffy the Vampire Slayer (BtVS recomp), Secret of
+  Evermore (Evertopia) and Mario Kart Arcade GP 2 (OpenGP, with GP 1 and OpenGP's launcher as other actions): they
+  start the game itself instead of its builder or a console script.
+
 **0.4.10**
 - Summary notifications: what a library update finds for several apps (games to set up again after a Quiver update,
   apps not made portable, new GitHub releases of apps outside Quiver) is shown in one notification per kind, with

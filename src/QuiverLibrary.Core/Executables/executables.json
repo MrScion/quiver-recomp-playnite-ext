@@ -1612,12 +1612,12 @@
       "name": "Star Fox: Assault",
       "folderName": "StarFoxAssault-StarfoxAssaultRecomp",
       "repository": "Elroy1995/starfox-assault-recomp",
-      "play": { "file": "sfa.exe", "arguments": "--play" },
+      "play": { "file": "sfa.exe", "arguments": "--play", "environment": [ { "name": "SFA_LANGUAGE", "value": "{LanguageCode}" } ] },
       "others": [
         { "name": "Setup", "file": "sfa.exe" }
       ],
       "reviewed": true,
-      "source": "PLAY.txt: put the disc image (.iso/.gcm, USA GF7E01 or Europe GF7P01) in the folder and run sfa.exe; its start screen has the disc, language, display and graphics options and hands a European disc to sfa-eu.exe by itself; --play skips the start screen. Whether --play also hands a European disc over is NOT VERIFIED. Not set up yet on the other PC (2026-12-18). User data: PLAY.txt: saves and settings in user\\ (user\\launcher.cfg for the start screen).",
+      "source": "PLAY.txt: put the disc image (.iso/.gcm, USA GF7E01 or Europe GF7P01) in the folder and run sfa.exe; its start screen has the disc, language, display and graphics options and hands a European disc to sfa-eu.exe by itself; --play skips the start screen. Whether --play also hands a European disc over is NOT VERIFIED. Not set up yet on the other PC (2026-12-18). Set up and played in Spanish on the other PC (2026-12-20, European disc, the player's own 'Play Star Fox Assault.cmd'): a European disc's language is only applied from the start screen, which --play skips; the variable SFA_LANGUAGE (strings of sfa.exe; 'es' in the player's .cmd) forces it every time, so Play passes Playnite's language as a two-letter code (NOT VERIFIED for codes other than es). User data: PLAY.txt: saves and settings in user\\ (user\\launcher.cfg for the start screen: language=3).",
       "userData": { "portable": "builtin", "local": "user", "saves": "" }
     },
     {
@@ -1745,6 +1745,79 @@
       "reviewed": true,
       "source": "README.md (v0.9.16): Jet2 is a source port (based on Jet2Decomp), not a recompilation; 'Open launcher and give it your Jet Set Radio Future ISO. Press Play.' Seen on the other PC (2026-12-20): set up by hand in the apps folder outside Quiver (game\\default.xbe and game\\Media unpacked from the disc, jsrf.ini beside Jet2.exe: 3840x2160, fullscreen=1, msaa=8, hdr=1, language=4), and Jet2.exe started on its own (jsrf.log ends 'ended: the window was closed'), so Play is Jet2.exe and the launcher (ISO, Link, Make Android App) is another action. User data: everything beside the program: jsrf.ini (settings), save\\ (online.key, the online player; README: 'Link' shares saves and the online player between devices), mods\\music (custom songs), jsrf.log and logs\\.",
       "userData": { "portable": "builtin", "local": "", "saves": "save;jsrf.ini" }
+    },
+    {
+      "name": "Geist",
+      "folderName": "Geist-GeistRecompiled",
+      "play": {"file": "game\\Geist.exe"},
+      "others": [
+        { "name": "Setup", "file": "GeistLauncher.exe" }
+      ],
+      "reviewed": true,
+      "source": "README.txt (Geist Recompiled v2.12, ThyHeroOfTime): 'Run GeistLauncher.exe, click PLAY and select your Geist disc image; the first time, the launcher builds Geist.exe from YOUR disc ... After that, PLAY starts the game straight away'; 'game\\ (created) your Geist.exe' (the launcher's 'Game folder' setting can move it); 'Settings are saved in game\\settings.ini' (F1 in game: display mode, internal resolution up to 8x). Seen in the player's install (2026-12-20): not built yet (game\\ has no Geist.exe). Save location NOT VERIFIED (not played yet), so no user data.",
+      "setup": {"kind": "builder", "built": "game\\Geist.exe", "notes": "GeistLauncher.exe > PLAY with the disc image builds game\\Geist.exe (a few minutes); 'Geist.exe' in its settings rebuilds it after a launcher update. No command line."}
+    },
+    {
+      "name": "Bloody Roar II",
+      "folderName": "BloodyRoarII-BloodyRoar2Recomp",
+      "play": {"file": "BloodyRoar2_Recompiled.exe", "arguments": "--no-launcher"},
+      "others": [
+        { "name": "Launcher", "file": "BloodyRoar2_Recompiled.exe", "arguments": "--launcher" }
+      ],
+      "reviewed": true,
+      "source": "PSXRecomp port; the exe has its own launcher window (settings.toml [launcher] skip_launcher = false) and the options --launcher / --no-launcher, --disc, --memcard-dir, --renderer (strings of BloodyRoar2_Recompiled.exe v0.7.0); settings.toml: 'written by the launcher ... the command line overrides this file', with the disc chosen in the launcher ([disc] path, the player's EU .chd), fullscreen = 1, supersampling = 4. The disc is read from that path every time the game starts, so the image must stay there (set up on the other PC, 2026-12-20: widescreen, 4x, fullscreen; English only). So Play skips the launcher window with --no-launcher (NOT VERIFIED that it then starts the game straight away) and the launcher is another action. User data (seen in the player's install, 2026-12-20): saves\\card1.mcd and card2.mcd (PS1 memory cards) and settings.toml.",
+      "userData": {"portable": "builtin", "local": "", "saves": "saves;settings.toml"},
+      "achievements": {"kind": "none"}
+    },
+    {
+      "name": "The Legend of Zelda: A Link to the Past (HD fork)",
+      "folderName": "TheLegendOfZeldaALinkToThePast-Zelda3LauncherHDFork",
+      "play": {"file": "zelda3\\zelda3.exe"},
+      "others": [
+        { "name": "Setup", "file": "Zelda 3 Launcher.exe" }
+      ],
+      "display": {"configFile": "zelda3.ini", "fullscreenConfig": "Fullscreen = 1", "notes": "zelda3.ini [Graphics]: Fullscreen = 0 windowed, 1 borderless (desktop), 2 fullscreen with mode change; this install has 1 (2026-12-20). WindowScale only applies to a window; no internal resolution."},
+      "reviewed": true,
+      "source": "Same layout as the Zelda 3 Launcher entry (RadzPrower/Zelda-3-Launcher), which Quiver Launcher 4 no longer matches by repository: 'Zelda 3 Launcher.exe' builds zelda3\\zelda3.exe; the player's 'Play Zelda 3.cmd' (selected in Quiver) does 'cd zelda3' and starts zelda3.exe, so Play starts it directly, from its own folder. Seen in the player's install (2026-12-20): zelda3.ini ExtendedAspectRatio = 16:9, NewRenderer = 1, Fullscreen = 1, Autosave = 0, Language = us; zelda3\\saves has only ref\\ (the reference chapter saves). User data: zelda3\\saves\\sram.dat (SNES SRAM) and, with Autosave, save0.sav.",
+      "userData": {"portable": "builtin", "local": "zelda3\\saves", "saves": "sram.dat;save0.sav"},
+      "achievements": {"kind": "none"},
+      "setup": {"kind": "builder", "built": "zelda3\\zelda3.exe", "notes": "The launcher's Download/Restore/Update button fetches the game's code, extracts the assets from zelda3.sfc and compiles. No command line."}
+    },
+    {
+      "name": "Buffy the Vampire Slayer",
+      "folderName": "BuffyTheVampireSlayer-BtVSRecomp",
+      "play": {"file": "Play_Buffy.bat", "arguments": "--boot-main", "hideConsole": true},
+      "reviewed": true,
+      "source": "BtVS_recomp v1.0.0 (FallenAzazel), Xbox. Play_Buffy.bat (in the release) goes to the app's folder, checks extracted\\Default.xbe and starts uwp_recomp\\build\\BtVSRecompUWP.exe with its arguments; the exe opens extracted\\Default.xbe and recomp\\saves\\uwp_config.ini relative to the current folder (strings of the exe), so it must start from the app's folder, which the .bat does. --boot-main is what the player's own 'Play Buffy.cmd' (selected in Quiver) passes. The release's exe doesn't draw the game: the player built it from the source (2026-12-20; the release one kept as BtVSRecompUWP.exe.release-v1.0.0) and has to build it again if Quiver updates the app. User data (seen, 2026-12-20): recomp\\saves (uwp_config.ini: 3840x2160, Fullscreen=1, Widescreen=1; vars.cfg).",
+      "userData": {"portable": "builtin", "local": "recomp", "saves": "saves"},
+      "setup": {"kind": "builder", "built": "extracted\\Default.xbe;uwp_recomp\\build\\BtVSRecompUWP.exe", "notes": "extracted\\ comes from the player's Europe XISO (python tools\\extract_xiso.py <iso> extracted); the game's code is built from the source (uwp_recomp\\build.bat). No single command."}
+    },
+    {
+      "name": "Secret of Evermore",
+      "folderName": "SecretOfEvermore-Evertopia",
+      "play": {"file": "build\\Evertopia.exe"},
+      "others": [
+        { "name": "Setup", "file": "Evertopia.exe" }
+      ],
+      "reviewed": true,
+      "source": "README.txt (Evertopia 1.2.2): 'This pack does NOT contain the game ... Start Evertopia.exe ... Pick your ROM: evermore.smc (CRC32 a5c0045e) ... Generate & rebuild. The playable game is written to build/ and started for you; run it from there afterwards.' Seen in the player's install (2026-12-20): build\\Evertopia.exe (the game, 12-18) beside the setup Evertopia.exe (12-10); saves in build\\saves (save.srm, SNES SRAM).",
+      "userData": {"portable": "builtin", "local": "build", "saves": "saves"},
+      "achievements": {"kind": "none"},
+      "setup": {"kind": "builder", "built": "build\\Evertopia.exe", "notes": "Evertopia.exe > pick the USA ROM > Generate & rebuild (about 2 GB during the build). No command line."}
+    },
+    {
+      "name": "Mario Kart Arcade GP 2",
+      "folderName": "MarioKartArcadeGP2-OpenGP",
+      "repository": "OpenGP-dev/OpenGP",
+      "play": {"file": "opengp-mkgp2.exe"},
+      "others": [
+        { "name": "Mario Kart Arcade GP", "file": "opengp-mkgp1.exe" },
+        { "name": "OpenGP launcher", "file": "OpenGP.exe" }
+      ],
+      "reviewed": true,
+      "source": "README.md (OpenGP 1.1.2): 'OpenGP builds the games on your PC'; RecompLauncher (its recomplauncher.json) starts GP 2 as opengp-mkgp2.exe --iso <disc>, and 'GP 1 is played from OpenGP's own launcher, in the same folder' (OpenGP.exe). Without --iso the game takes the disc image it was installed from, which the installer writes to user\\images.toml (GGPE01/GGPE02). Seen in the player's install (2026-12-20): both games built (opengp-mkgp1.exe, opengp-mkgp2.exe), images in the app's ISO\\ folder; the disc images must stay where images.toml says. That opengp-mkgp1.exe starts GP 1 straight away like GP 2 is NOT VERIFIED. As in arcades, a coin is needed (key 5 or Back) unless free play is set in its menu. User data: recomplauncher.json saves: user\\tribackup_*.bin, user\\cards, user\\settings.toml, user\\controls.toml (this entry replaces it).",
+      "userData": {"portable": "builtin", "local": "user", "saves": "tribackup_*.bin;cards;settings.toml;controls.toml"},
+      "achievements": {"kind": "none"}
     }
   ]
 }

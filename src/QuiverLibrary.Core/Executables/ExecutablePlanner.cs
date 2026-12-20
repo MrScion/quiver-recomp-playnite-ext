@@ -443,6 +443,9 @@ namespace QuiverLibrary.Core.Executables
         /// </summary>
         public const string XboxLanguageVariable = "{XboxLanguage}";
 
+        /// <summary>Playnite's language as a two-letter code ("es" for es_ES), replaced by the plugin when the game starts.</summary>
+        public const string LanguageCodeVariable = "{LanguageCode}";
+
         /// <summary>Replaces <paramref name="variable"/> (any letter case) with <paramref name="value"/>.</summary>
         public static string ReplaceVariable(string text, string variable, string value)
         {

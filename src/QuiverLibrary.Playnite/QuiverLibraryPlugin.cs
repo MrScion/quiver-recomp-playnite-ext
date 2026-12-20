@@ -1998,15 +1998,30 @@ namespace QuiverLibrary.Playnite
             }
         }
 
-        /// <summary>Replaces <see cref="ExecutablePlanner.XboxLanguageVariable"/> in the arguments and environment of the play program.</summary>
+        /// <summary>
+        /// Replaces <see cref="ExecutablePlanner.XboxLanguageVariable"/> and <see cref="ExecutablePlanner.LanguageCodeVariable"/>
+        /// in the arguments and environment of the play program.
+        /// </summary>
         private void ExpandLanguage(LaunchTarget exe)
         {
-            var language = XboxLanguage(PlayniteApi.ApplicationSettings.Language).ToString(System.Globalization.CultureInfo.InvariantCulture);
-            exe.Arguments = ExecutablePlanner.ReplaceVariable(exe.Arguments, ExecutablePlanner.XboxLanguageVariable, language);
+            var playnite = PlayniteApi.ApplicationSettings.Language;
+            var language = XboxLanguage(playnite).ToString(System.Globalization.CultureInfo.InvariantCulture);
+            var code = LanguageCode(playnite);
+            string Expand(string text) => ExecutablePlanner.ReplaceVariable(
+                ExecutablePlanner.ReplaceVariable(text, ExecutablePlanner.XboxLanguageVariable, language),
+                ExecutablePlanner.LanguageCodeVariable, code);
+            exe.Arguments = Expand(exe.Arguments);
             foreach (var name in exe.Environment.Keys.ToList())
             {
-                exe.Environment[name] = ExecutablePlanner.ReplaceVariable(exe.Environment[name], ExecutablePlanner.XboxLanguageVariable, language);
+                exe.Environment[name] = Expand(exe.Environment[name]);
             }
+        }
+
+        /// <summary>Playnite's language ("es_ES") as a two-letter code ("es"); "en" when it has none.</summary>
+        private static string LanguageCode(string playniteLanguage)
+        {
+            var code = (playniteLanguage ?? string.Empty).Replace('-', '_').Split('_')[0].Trim().ToLowerInvariant();
+            return code.Length == 2 ? code : "en";
         }
 
         /// <summary>Playnite's language ("es_ES") as an Xbox 360 language number (Xenia's <c>XLanguage</c>); English when it has none.</summary>

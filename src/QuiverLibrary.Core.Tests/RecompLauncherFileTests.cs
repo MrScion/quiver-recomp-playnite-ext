@@ -34,25 +34,52 @@ namespace QuiverLibrary.Core.Tests
         [Fact]
         public void PlayArguments_LeaveOutThePlayersCopies_AndFillInPlaces()
         {
-            var file = RecompLauncherFile.Parse(Manifest);
+            using (var temp = new TempDirectory())
+            {
+                var dir = temp.CreateFolder("Port");
+                var file = RecompLauncherFile.Parse(Manifest);
 
-            Assert.Equal(new[] { "--play", "--data", @"C:\Games\Port\recompdata" }, file.PlayArguments(@"C:\Games\Port"));
+                // Set up with the port's own program (no recompdata): its data is in its own folder.
+                Assert.Equal(new[] { "--play", "--data", dir }, file.PlayArguments(dir));
+                // Set up the launcher's way.
+                temp.CreateFolder(@"Port\recompdata");
+                Assert.Equal(new[] { "--play", "--data", dir + @"\recompdata" }, file.PlayArguments(dir));
+            }
         }
 
         [Fact]
-        public void PlayEnvironment_KeepsAllowedNames_AndAddsTheLaunchersOwn()
+        public void PlayEnvironment_KeepsAllowedNames_AndAddsTheLaunchersOwn_OnlyWithRecompdata()
         {
-            var env = RecompLauncherFile.Parse(Manifest).PlayEnvironment(@"C:\Games\Port").ToDictionary(v => v.Name, v => v.Value);
+            using (var temp = new TempDirectory())
+            {
+                var dir = temp.CreateFolder("Port");
+                var file = RecompLauncherFile.Parse(Manifest);
+                var own = file.PlayEnvironment(dir).ToDictionary(v => v.Name, v => v.Value);
+                Assert.Equal("1", own["PORT_PLAY"]);
+                Assert.False(own.ContainsKey("RECOMPLAUNCHER"));
+                Assert.False(own.ContainsKey(RecompLauncherFile.DataVariable));
 
-            Assert.Equal("1", env["PORT_PLAY"]);
-            Assert.Equal(@"C:\Games\Port\game", env["PORT_ROOT"]);
-            Assert.False(env.ContainsKey("PATH"));
-            Assert.False(env.ContainsKey("RECOMPLAUNCHER_X"));
-            Assert.False(env.ContainsKey("PORT_DISC"));
-            Assert.False(env.ContainsKey("lower"));
-            Assert.Equal("1", env["RECOMPLAUNCHER"]);
-            Assert.Equal(@"C:\Games\Port\recompdata", env[RecompLauncherFile.DataVariable]);
-            Assert.Equal("desktop", env["RECOMPLAUNCHER_MODE"]);
+                temp.CreateFolder(@"Port\recompdata");
+                var env = file.PlayEnvironment(dir).ToDictionary(v => v.Name, v => v.Value);
+                Assert.Equal("1", env["PORT_PLAY"]);
+                Assert.Equal(dir + @"\game", env["PORT_ROOT"]);
+                Assert.False(env.ContainsKey("PATH"));
+                Assert.False(env.ContainsKey("RECOMPLAUNCHER_X"));
+                Assert.False(env.ContainsKey("PORT_DISC"));
+                Assert.False(env.ContainsKey("lower"));
+                Assert.Equal("1", env["RECOMPLAUNCHER"]);
+                Assert.Equal(dir + @"\recompdata", env[RecompLauncherFile.DataVariable]);
+                Assert.Equal("desktop", env["RECOMPLAUNCHER_MODE"]);
+            }
+        }
+
+        [Fact]
+        public void Saves_FallBackToTheSavesFolders()
+        {
+            var file = RecompLauncherFile.Parse("{\"format\":1,\"start\":{\"program\":\"UltraCombo.exe\"}," +
+                "\"folders\":{\"saves\":[{\"path\":\"{install}/saves\"}],\"logs\":[{\"path\":\"{install}\"}]}}");
+            Assert.Equal(new[] { "{install}/saves" }, file.Saves);
+            Assert.Equal("saves", file.ToEntry(@"C:\Games\KI", "KI").UserData.Saves);
         }
 
         [Fact]
@@ -64,6 +91,7 @@ namespace QuiverLibrary.Core.Tests
                 var exe = temp.WriteFile(@"Port\bin\port.exe");
                 temp.WriteFile(@"Port\setup.exe");
                 temp.WriteFile(@"Port\recomplauncher.json", Manifest, bom: false);
+                temp.CreateFolder(@"Port\recompdata");
 
                 var entry = RecompLauncherFile.Read(dir).ToEntry(dir, "Port-Folder");
 
@@ -102,6 +130,7 @@ namespace QuiverLibrary.Core.Tests
                 var dir = temp.Combine("Port");
                 temp.WriteFile(@"Port\bin\port.exe");
                 temp.WriteFile(@"Port\recomplauncher.json", Manifest, bom: false);
+                temp.CreateFolder(@"Port\recompdata");
                 var app = new QuiverApp { FolderName = "Port-Folder", InstallPath = dir };
 
                 var none = new ExecutableDatabase(new List<ExecutableEntry>(), null);
