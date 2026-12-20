@@ -38,6 +38,7 @@ namespace QuiverLibrary.Core.Executables
             {
                 plan.Play = Target(null, chosen, null);
                 plan.PlayMissing = false;
+                plan.PlayChoices.Clear();
                 plan.Others.RemoveAll(o => string.Equals(o.Path, chosen, StringComparison.OrdinalIgnoreCase));
             }
 
@@ -67,7 +68,9 @@ namespace QuiverLibrary.Core.Executables
                 return false;
             }
 
-            return FindFile(dir, setup.Built) == null && !DirectoryExists(dir, setup.Built);
+            // Several with ";" (recomplauncher.json's prepare.done): all of them have to be there.
+            return setup.Built.Split(';').Select(b => b.Trim()).Where(b => b.Length > 0)
+                .Any(built => FindFile(dir, built) == null && !DirectoryExists(dir, built));
         }
 
         private static bool DirectoryExists(string dir, string relative)
@@ -188,6 +191,15 @@ namespace QuiverLibrary.Core.Executables
                 if (plan.Play == null && entry.Play?.SearchSubfolders != true)
                 {
                     plan.Play = Target(null, QuiverLibraryData.ResolveExecutable(dir, quiverPrograms), null);
+                }
+
+                foreach (var choice in entry.PlayChoices ?? new List<ExecutableTarget>())
+                {
+                    var target = choice == null || string.IsNullOrWhiteSpace(choice.Name) ? null : Target(dir, choice.Name, FindFile(dir, choice), choice);
+                    if (target != null)
+                    {
+                        plan.PlayChoices.Add(target);
+                    }
                 }
 
                 foreach (var other in entry.Others ?? new List<ExecutableTarget>())
@@ -404,6 +416,13 @@ namespace QuiverLibrary.Core.Executables
                 target.HideConsole = source.HideConsole;
                 target.Program = program;
                 target.Borderless = source.Borderless;
+                foreach (var setting in source.JsonSettings ?? new List<JsonSetting>())
+                {
+                    if (!string.IsNullOrWhiteSpace(setting?.File) && !string.IsNullOrWhiteSpace(setting.Key))
+                    {
+                        target.JsonSettings.Add(new JsonSetting { File = Path.Combine(dir, ExpandFolders(setting.File, dir)), Key = setting.Key, Value = setting.Value ?? string.Empty });
+                    }
+                }
             }
 
             foreach (var variable in source.Environment ?? new List<EnvironmentVariable>())

@@ -37,6 +37,13 @@ namespace QuiverLibrary.Playnite.Controllers
             var gameId = Game.GameId;
             var gameName = Game.Name;
 
+            // Installed in Quiver but without the ready tag: nothing to install, Quiver has to mark it ready first.
+            var current = _plugin.GetAppState(gameId);
+            if (current != null && current.AwaitingReadyTag)
+            {
+                throw new Exception(_plugin.AwaitingReadyTagText(gameName));
+            }
+
             if (install.IsV4)
             {
                 InstallInQuiverWindow(install, gameId, gameName);
@@ -51,6 +58,13 @@ namespace QuiverLibrary.Playnite.Controllers
                 {
                     result = _plugin.RunDownload(install, gameId);
                     var state = _plugin.GetAppState(gameId);
+                    if (result.Success && state != null && state.AwaitingReadyTag)
+                    {
+                        _plugin.Notify($"install-{gameId}", _plugin.AwaitingReadyTagText(gameName), NotificationType.Info);
+                        InvokeOnInstallationCancelled(new GameInstallationCancelledEventArgs());
+                        return;
+                    }
+
                     if (result.Success && state != null && state.IsInstalled)
                     {
                         InvokeOnInstalled(new GameInstalledEventArgs(new GameInstallationData
@@ -95,6 +109,14 @@ namespace QuiverLibrary.Playnite.Controllers
                 {
                     var result = _plugin.WaitForQuiver(install, app, true, token, QuiverInstallTimeout);
                     var state = result == QuiverLibraryPlugin.QuiverWait.Done ? _plugin.GetAppState(gameId) : null;
+                    if (state != null && state.AwaitingReadyTag)
+                    {
+                        Logger.Info($"Quiver Launcher installed {gameId}; it is not marked ready there yet.");
+                        _plugin.Notify($"install-{gameId}", _plugin.AwaitingReadyTagText(gameName), NotificationType.Info);
+                        InvokeOnInstallationCancelled(new GameInstallationCancelledEventArgs());
+                        return;
+                    }
+
                     if (state != null && state.IsInstalled)
                     {
                         Logger.Info($"Quiver Launcher installed {gameId} in {state.InstallDirectory}.");

@@ -45,22 +45,28 @@ namespace QuiverLibrary.Core
 
         public override bool HasLibraryFile => File.Exists(LibraryPath);
 
-        /// <summary><c>apps-folder.json</c>'s folder, or <c>apps</c> in the data folder.</summary>
+        /// <summary>The portable copy's folder, which relative paths in Quiver's files start from (null if not portable).</summary>
+        public string PortableRoot => QuiverV4Paths.PortableRoot(DataRoot);
+
+        /// <summary><c>apps-folder.json</c>'s folder (relative to the portable copy's folder, or the data folder), or <c>apps</c> in the data folder.</summary>
         public override string AppsFolder
         {
             get
             {
-                if (QuiverJson.TryReadFile<QuiverV4AppsFolder>(Path.Combine(DataRoot, AppsFolderFileName), out var saved) &&
-                    !string.IsNullOrWhiteSpace(saved.Path) && Path.IsPathRooted(saved.Path))
+                if (QuiverJson.TryReadFile<QuiverV4AppsFolder>(Path.Combine(DataRoot, AppsFolderFileName), out var saved))
                 {
-                    return saved.Path;
+                    var path = QuiverV4Paths.Resolve(saved.Path, QuiverV4Paths.BaseFor(DataRoot));
+                    if (path != null)
+                    {
+                        return path;
+                    }
                 }
 
                 return Path.Combine(DataRoot, DefaultAppsFolderName);
             }
         }
 
-        public override List<QuiverApp> LoadApps()
+        protected override List<QuiverApp> LoadLibraryApps()
         {
             if (!HasLibraryFile)
             {
@@ -72,6 +78,7 @@ namespace QuiverLibrary.Core
             var installs = ReadDictionary<QuiverV4Install>(InstallsPath);
             _installs = installs;
             var appsFolder = AppsFolder;
+            var portableRoot = PortableRoot;
             var legacy = LoadLegacyApps();
             var legacyByFolder = legacy
                 .GroupBy(a => a.FolderName, StringComparer.OrdinalIgnoreCase)
@@ -101,7 +108,7 @@ namespace QuiverLibrary.Core
                     legacyByRepository.TryGetValue(NormalizeRepository(repository), out old);
                 }
 
-                var installDir = install == null ? null : InstallDirectory(install, appsFolder);
+                var installDir = install == null ? null : InstallDirectory(install, appsFolder, portableRoot);
                 var folder = Folder(installDir, entry?.Launcher?.FolderName)
                              ?? NullIfBlank(old?.FolderName)
                              ?? NullIfBlank(entry?.Launcher?.FolderName)
@@ -139,8 +146,13 @@ namespace QuiverLibrary.Core
             return apps;
         }
 
-        public override QuiverAppState GetState(QuiverApp app, string appsFolder)
+        protected override QuiverAppState ReadState(QuiverApp app, string appsFolder)
         {
+            if (app.IsStandalone)
+            {
+                return StandaloneState(app, appsFolder);
+            }
+
             if (_installs == null)
             {
                 _installs = ReadDictionary<QuiverV4Install>(InstallsPath);
@@ -152,7 +164,8 @@ namespace QuiverLibrary.Core
                 _installs.TryGetValue(app.Id, out install);
             }
 
-            var dir = install == null ? GetInstallDirectory(app, appsFolder) : InstallDirectory(install, appsFolder);
+            var portableRoot = install == null ? null : PortableRoot;
+            var dir = install == null ? GetInstallDirectory(app, appsFolder) : InstallDirectory(install, appsFolder, portableRoot);
             var state = new QuiverAppState { App = app, InstallDirectory = dir };
             try
             {
@@ -164,9 +177,7 @@ namespace QuiverLibrary.Core
                 state.IsInstalled = true;
                 state.Version = NullIfBlank(install.Version);
                 state.Build = Checksum(install.Checksum);
-                state.QuiverPrograms = !string.IsNullOrWhiteSpace(install.Program)
-                    ? new List<string> { install.Program }
-                    : (install.Executables ?? new List<string>()).Where(e => !string.IsNullOrWhiteSpace(e)).ToList();
+                state.QuiverPrograms = Programs(install, dir, appsFolder, portableRoot);
                 state.LastPlayed = FromUnixMilliseconds(install.LastPlayed);
                 state.PlayTime = install.PlayTime > 0 ? (ulong)install.PlayTime.Value : 0;
             }
@@ -179,14 +190,68 @@ namespace QuiverLibrary.Core
         }
 
         /// <summary>
-        /// An install's folder: its own (<c>dir</c>), else <c>&lt;apps folder&gt;\[group\]folder</c>, where a group
-        /// may be a path of plain folder names ("Ports/N64").
+        /// Quiver's programs for an install (<see cref="QuiverAppState.QuiverPrograms"/>): the program the player picked
+        /// or a Windows installer installed (made absolute), else the launch options' programs (relative to the app's
+        /// folder) and then the catalog's patterns.
         /// </summary>
-        public static string InstallDirectory(QuiverV4Install install, string appsFolder)
+        public static List<string> Programs(QuiverV4Install install, string dir, string appsFolder, string portableRoot)
         {
-            if (!string.IsNullOrWhiteSpace(install.Dir) && Path.IsPathRooted(install.Dir))
+            var program = Resolve(install.Program, appsFolder, portableRoot);
+            if (program != null)
             {
-                return install.Dir;
+                return new List<string> { program };
+            }
+
+            var programs = new List<string>();
+            foreach (var raw in install.Launch?.Programs ?? new List<string>())
+            {
+                var trimmed = raw?.Trim();
+                if (string.IsNullOrEmpty(trimmed))
+                {
+                    continue;
+                }
+
+                // Plain names are relative to the app's folder; an explicit prefix ("./Apps/…") or an absolute path is
+                // made relative to it, so that it only settles a tie like the rest (and is left out if it's elsewhere).
+                if (QuiverV4Paths.IsFullAbsolute(trimmed) || (portableRoot != null && QuiverV4Paths.IsExplicitRelative(trimmed)))
+                {
+                    var full = QuiverV4Paths.Resolve(trimmed, portableRoot);
+                    var root = dir?.TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+                    if (full == null || dir == null || !full.StartsWith(root, StringComparison.OrdinalIgnoreCase))
+                    {
+                        continue;
+                    }
+
+                    trimmed = full.Substring(root.Length);
+                }
+
+                programs.Add(trimmed);
+            }
+
+            programs.AddRange((install.Executables ?? new List<string>()).Where(e => !string.IsNullOrWhiteSpace(e)));
+            return programs;
+        }
+
+        /// <summary>
+        /// A path of <c>installs.json</c> (<c>dir</c>, <c>program</c>) as a full path: relative ones against the portable
+        /// copy's folder, or the apps folder when Quiver isn't portable (portable_paths.rs, <c>resolve_installs</c>).
+        /// </summary>
+        public static string Resolve(string raw, string appsFolder, string portableRoot)
+        {
+            var path = QuiverV4Paths.Resolve(raw, portableRoot ?? appsFolder);
+            return path != null && Path.IsPathRooted(path) ? path : null;
+        }
+
+        /// <summary>
+        /// An install's folder: its own (<c>dir</c>, absolute or relative: see <see cref="Resolve"/>), else
+        /// <c>&lt;apps folder&gt;\[group\]folder</c>, where a group may be a path of plain folder names ("Ports/N64").
+        /// </summary>
+        public static string InstallDirectory(QuiverV4Install install, string appsFolder, string portableRoot = null)
+        {
+            var own = Resolve(install.Dir, appsFolder, portableRoot);
+            if (own != null)
+            {
+                return own;
             }
 
             if (string.IsNullOrWhiteSpace(install.Folder) || string.IsNullOrWhiteSpace(appsFolder))

@@ -57,13 +57,42 @@ namespace QuiverLibrary.Core.Executables
         /// </summary>
         public ExecutableEntry Find(QuiverApp app)
         {
-            return Match(local.Where(e => e.Reviewed && e.HasLaunchInfo), app) ?? Match(bundled.Where(e => e.HasLaunchInfo), app);
+            return Match(local.Where(e => e.Reviewed && e.HasLaunchInfo), app) ?? Match(bundled.Where(e => e.HasLaunchInfo), app) ??
+                   (HasEntry(app) ? null : FromRecompLauncher(app));
+        }
+
+        /// <summary>
+        /// The apps outside Quiver Launcher (<see cref="ExecutableEntry.Standalone"/>), one per folder name: a reviewed
+        /// local entry wins over a shipped one.
+        /// </summary>
+        public List<ExecutableEntry> StandaloneEntries()
+        {
+            var entries = new List<ExecutableEntry>();
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var entry in local.Where(e => e.Reviewed).Concat(bundled).Where(e => e.IsStandalone))
+            {
+                if (seen.Add(entry.FolderName.Trim()))
+                {
+                    entries.Add(entry);
+                }
+            }
+
+            return entries;
+        }
+
+        /// <summary>The standalone entry of an app (see <see cref="StandaloneEntries"/>); null for Quiver's apps.</summary>
+        public ExecutableEntry FindStandalone(string folderName)
+        {
+            return string.IsNullOrWhiteSpace(folderName)
+                ? null
+                : StandaloneEntries().FirstOrDefault(e => string.Equals(e.FolderName.Trim(), folderName.Trim(), StringComparison.OrdinalIgnoreCase));
         }
 
         /// <summary>The app's user data from a reviewed local entry, else from a shipped one; null when unknown.</summary>
         public UserDataInfo FindUserData(QuiverApp app)
         {
-            return Match(local.Where(e => e.Reviewed && e.UserData != null), app)?.UserData ?? Match(bundled.Where(e => e.UserData != null), app)?.UserData;
+            return Match(local.Where(e => e.Reviewed && e.UserData != null), app)?.UserData ?? Match(bundled.Where(e => e.UserData != null), app)?.UserData ??
+                   (HasEntry(app) ? null : FromRecompLauncher(app)?.UserData);
         }
 
         /// <summary>The app's achievements from a reviewed local entry, else from a shipped one; null when unknown.</summary>
@@ -75,7 +104,65 @@ namespace QuiverLibrary.Core.Executables
         /// <summary>How the app gets its game, from a reviewed local entry, else from a shipped one; null when ready to play or unknown.</summary>
         public SetupInfo FindSetup(QuiverApp app)
         {
-            return Match(local.Where(e => e.Reviewed && e.Setup != null), app)?.Setup ?? Match(bundled.Where(e => e.Setup != null), app)?.Setup;
+            var setup = Match(local.Where(e => e.Reviewed && e.Setup != null), app)?.Setup ?? Match(bundled.Where(e => e.Setup != null), app)?.Setup;
+            if (setup != null)
+            {
+                return setup;
+            }
+
+            // The port's own file only when it is what decides the programs (no entry of ours).
+            var entry = Find(app);
+            return entry != null && entry.Source == RecompLauncherSource ? entry.Setup : null;
+        }
+
+        /// <summary>
+        /// Whether the app has any entry of ours (reviewed local or shipped), even one with only user data or achievements:
+        /// then its recomplauncher.json is left alone, as it may move the saves we know of (GoldenEye 007: Reloaded's sets
+        /// REX_USER_DATA_ROOT to recompdata\user, away from Documents).
+        /// </summary>
+        private bool HasEntry(QuiverApp app) => Match(local.Where(e => e.Reviewed), app) != null || Match(bundled, app) != null;
+
+        internal const string RecompLauncherSource = "recomplauncher.json in the app's folder.";
+
+        private readonly Dictionary<string, KeyValuePair<DateTime, ExecutableEntry>> recompLauncherCache =
+            new Dictionary<string, KeyValuePair<DateTime, ExecutableEntry>>(StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>
+        /// The app's <c>recomplauncher.json</c> (<see cref="RecompLauncherFile"/>) as an entry, for an installed app
+        /// (<see cref="QuiverApp.InstallPath"/>) with no entry of its own; null without one. Read again when it changes.
+        /// </summary>
+        public ExecutableEntry FromRecompLauncher(QuiverApp app)
+        {
+            var dir = app?.InstallPath;
+            if (string.IsNullOrWhiteSpace(dir))
+            {
+                return null;
+            }
+
+            try
+            {
+                var path = Path.Combine(dir, RecompLauncherFile.FileName);
+                var stamp = File.Exists(path) ? File.GetLastWriteTimeUtc(path) : DateTime.MinValue;
+                lock (recompLauncherCache)
+                {
+                    if (recompLauncherCache.TryGetValue(dir, out var cached) && cached.Key == stamp)
+                    {
+                        return cached.Value;
+                    }
+                }
+
+                var entry = stamp == DateTime.MinValue ? null : RecompLauncherFile.Read(dir)?.ToEntry(dir, app.FolderName);
+                lock (recompLauncherCache)
+                {
+                    recompLauncherCache[dir] = new KeyValuePair<DateTime, ExecutableEntry>(stamp, entry);
+                }
+
+                return entry;
+            }
+            catch
+            {
+                return null;
+            }
         }
 
         /// <summary>
@@ -97,11 +184,11 @@ namespace QuiverLibrary.Core.Executables
                 return current != null && local.Remove(current);
             }
 
-            var detected = state.IsInstalled ? Detect(app, state.InstallDirectory, state.QuiverPrograms) : null;
+            var detected = (state.IsInstalled || state.InstalledInQuiver) ? Detect(app, state.InstallDirectory, state.QuiverPrograms) : null;
             if (detected == null)
             {
                 // Uninstalled apps keep what was found: the folder may come back with the same programs.
-                if (current == null || !state.IsInstalled)
+                if (current == null || !(state.IsInstalled || state.InstalledInQuiver))
                 {
                     return false;
                 }

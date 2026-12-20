@@ -29,7 +29,7 @@ namespace QuiverLibrary.Playnite
     /// app's page and Playnite waits for its library to change. Playnite only tracks the
     /// install state and starts the game's executable directly (or through Quiver 4).
     /// </summary>
-    public class QuiverLibraryPlugin : LibraryPlugin
+    public partial class QuiverLibraryPlugin : LibraryPlugin
     {
         private static readonly ILogger Logger = LogManager.GetLogger();
 
@@ -105,6 +105,9 @@ namespace QuiverLibrary.Playnite
                 throw new Exception(string.Format(Loc("LOCQuiverAppsJsonMissing"), data.LibraryFilePath));
             }
 
+            // The apps outside Quiver (executables.json "standalone"), listed with Quiver's own.
+            data.StandaloneEntries = LoadExecutables().StandaloneEntries();
+            data.ReadyTag = LoadSettings().ReadyTag;
             return data;
         }
 
@@ -239,7 +242,7 @@ namespace QuiverLibrary.Playnite
                 try
                 {
                     var data = new QuiverV4LibraryData(install.DataRoot);
-                    if (data.GetState(app, data.AppsFolder).IsInstalled == installed)
+                    if (data.GetState(app, data.AppsFolder).InstalledInQuiver == installed)
                     {
                         return QuiverWait.Done;
                     }
@@ -411,13 +414,13 @@ namespace QuiverLibrary.Playnite
             var games = new List<GameMetadata>();
             var updated = new List<Game>();
             var plans = new List<KeyValuePair<QuiverAppState, ExecutablePlan>>();
-            foreach (var state in allStates.Where(s => s.IsInstalled || existing.ContainsKey(s.App.FolderName)))
+            foreach (var state in allStates.Where(s => s.InstalledInQuiver || existing.ContainsKey(s.App.FolderName)))
             {
                 var metadata = ToMetadata(state, names[state.App.FolderName], disabledFeatures);
                 var plan = PlanFor(state, executables, settings);
                 plans.Add(new KeyValuePair<QuiverAppState, ExecutablePlan>(state, plan));
                 var otherActions = OtherActionsFor(state, plan);
-                var quiverLastPlayed = !syncLastPlayed || !state.IsInstalled
+                var quiverLastPlayed = !syncLastPlayed || !state.InstalledInQuiver
                     ? null
                     : data.IsV4 ? state.LastPlayed : QuiverLastPlayed.Read(state.InstallDirectory, plan?.Play?.Path);
                 if (existing.TryGetValue(state.App.FolderName, out var game))
@@ -430,7 +433,7 @@ namespace QuiverLibrary.Playnite
                         changed = true;
                     }
 
-                    if (syncLastPlayed && state.IsInstalled && SyncLastPlayedTime(game, data.IsV4 ? null : state.InstallDirectory, quiverLastPlayed))
+                    if (syncLastPlayed && state.InstalledInQuiver && SyncLastPlayedTime(game, data.IsV4 ? null : state.InstallDirectory, quiverLastPlayed))
                     {
                         changed = true;
                     }
@@ -463,6 +466,14 @@ namespace QuiverLibrary.Playnite
                 games.Add(metadata);
             }
 
+            // Games whose app is no longer anywhere in Quiver's library (removed, its entry deleted...): Playnite only
+            // updates the games a library returns, so they would stay installed.
+            var known = new HashSet<string>(allStates.Select(s => s.App.FolderName), StringComparer.OrdinalIgnoreCase);
+            foreach (var game in MarkGoneAppsUninstalled(existing.Values, known))
+            {
+                updated.Add(game);
+            }
+
             if (updated.Count > 0)
             {
                 using (PlayniteApi.Database.BufferedUpdate())
@@ -475,6 +486,7 @@ namespace QuiverLibrary.Playnite
 
             MakePortable(plans, executables);
             CheckSetupUpdates(allStates);
+            CheckStandaloneReleases(plans, executables);
             if (settings.LudusaviBackup)
             {
                 // The Ludusavi extension asks for the game by its name in Playnite, which the user may have changed.
@@ -482,6 +494,36 @@ namespace QuiverLibrary.Playnite
             }
 
             return games;
+        }
+
+        /// <summary>
+        /// The installed games among <paramref name="games"/> whose app isn't in <paramref name="knownFolders"/> (Quiver's
+        /// library and the apps outside it), set to not installed; the caller saves them. Nothing when the library came
+        /// back empty (a file caught half written), and never a game Playnite is busy with.
+        /// </summary>
+        private static List<Game> MarkGoneAppsUninstalled(IEnumerable<Game> games, ICollection<string> knownFolders)
+        {
+            var gone = new List<Game>();
+            if (knownFolders.Count == 0)
+            {
+                return gone;
+            }
+
+            foreach (var game in games)
+            {
+                if (!game.IsInstalled || knownFolders.Contains(game.GameId) ||
+                    game.IsInstalling || game.IsUninstalling || game.IsRunning || game.IsLaunching)
+                {
+                    continue;
+                }
+
+                game.IsInstalled = false;
+                game.InstallDirectory = null;
+                gone.Add(game);
+                Logger.Info($"{game.Name} ({game.GameId}) is no longer in Quiver Launcher's library: marked not installed.");
+            }
+
+            return gone;
         }
 
         /// <summary>
@@ -1044,7 +1086,8 @@ namespace QuiverLibrary.Playnite
             }
 
             var warned = new HashSet<string>(settings.PortableWarnedApps ?? new List<string>(), StringComparer.OrdinalIgnoreCase);
-            var newWarnings = false;
+            var newWarnings = new List<KeyValuePair<string, string>>();
+            string onlyText = null;
             foreach (var app in apps.Where(a => a.Key.IsInstalled))
             {
                 var state = app.Key;
@@ -1081,15 +1124,22 @@ namespace QuiverLibrary.Playnite
 
                 if (warning != null && warned.Add(state.App.FolderName))
                 {
-                    newWarnings = true;
-                    var folder = result.UserDataPath;
-                    PlayniteApi.Notifications.Add(new NotificationMessage(
-                        $"quiver-portable-{state.App.FolderName}", string.Format(warning, name, folder), NotificationType.Info, () => OpenFolder(folder)));
+                    newWarnings.Add(new KeyValuePair<string, string>(name, result.UserDataPath));
+                    onlyText = string.Format(warning, name, result.UserDataPath);
                 }
             }
 
-            if (newWarnings)
+            if (newWarnings.Count > 0)
             {
+                // One notification for all of them; clicking it opens the data folder (to choose, when several).
+                var text = newWarnings.Count == 1
+                    ? onlyText
+                    : string.Format(Loc("LOCQuiverPortableSummary"), newWarnings.Count, SummaryList(newWarnings.Select(w => w.Key).ToList()));
+                var items = newWarnings
+                    .Select(w => new SummaryItem(w.Key, w.Value, () => OpenFolder(w.Value)))
+                    .ToList();
+                NotifySummary("quiver-portable-summary", text, NotificationType.Info, () => items, Loc("LOCQuiverPortableSummaryCaption"));
+
                 settings.PortableWarnedApps = warned.OrderBy(f => f, StringComparer.OrdinalIgnoreCase).ToList();
                 SavePluginSettings(settings);
             }
@@ -1112,8 +1162,15 @@ namespace QuiverLibrary.Playnite
                 var done = new Dictionary<string, string>(settings.SetupVersions ?? new Dictionary<string, string>(), StringComparer.OrdinalIgnoreCase);
                 var notified = new Dictionary<string, string>(settings.SetupNotified ?? new Dictionary<string, string>(), StringComparer.OrdinalIgnoreCase);
                 var changed = false;
+                var announce = false;
+                var pending = new List<SetupAppRow>();
                 foreach (var row in SetupRows(states, settings, done))
                 {
+                    if (row.IsPending)
+                    {
+                        pending.Add(row);
+                    }
+
                     var name = row.Name;
                     if (row.Check == SetupUpdateCheck.FirstSeen)
                     {
@@ -1131,11 +1188,18 @@ namespace QuiverLibrary.Playnite
 
                     notified[row.FolderName] = row.Current;
                     changed = true;
+                    announce = true;
                     Logger.Info($"{name} was updated by Quiver ({row.Done} -> {row.Current}); its setup has to run again: {row.Program?.Path ?? row.AppDir}.");
-                    var text = string.Format(Loc(row.Setup.IsInstaller ? "LOCQuiverSetupUpdatedInstaller" : "LOCQuiverSetupUpdatedBuilder"), name, row.DownloadedVersion ?? "?");
-                    var pendingRow = row;
-                    PlayniteApi.Notifications.Add(new NotificationMessage(
-                        SetupNotificationId(row.FolderName), text, NotificationType.Info, () => UpdateOrRunSetup(pendingRow)));
+                }
+
+                // One notification for all of them, also the ones announced before and still not set up again.
+                if (announce && pending.Count > 0)
+                {
+                    var text = pending.Count == 1
+                        ? string.Format(Loc(pending[0].Setup.IsInstaller ? "LOCQuiverSetupUpdatedInstaller" : "LOCQuiverSetupUpdatedBuilder"), pending[0].Name, pending[0].DownloadedVersion ?? "?")
+                        : string.Format(Loc("LOCQuiverSetupSummary"), pending.Count,
+                            SummaryList(pending.Select(r => $"{r.Name} ({r.DownloadedVersion ?? "?"})").ToList()));
+                    NotifySummary(SetupSummaryNotificationId, text, NotificationType.Info, PendingSetupItems, Loc("LOCQuiverSetupSummaryCaption"));
                 }
 
                 if (changed)
@@ -1152,6 +1216,22 @@ namespace QuiverLibrary.Playnite
         }
 
         private static string SetupNotificationId(string folderName) => $"quiver-setup-{folderName}";
+
+        private const string SetupSummaryNotificationId = "quiver-setup-summary";
+
+        /// <summary>The apps whose setup still has to run again after a Quiver update, read now (for the summary notification).</summary>
+        private List<SummaryItem> PendingSetupItems()
+        {
+            var settings = LoadSettings();
+            var done = new Dictionary<string, string>(settings.SetupVersions ?? new Dictionary<string, string>(), StringComparer.OrdinalIgnoreCase);
+            return SetupRows(GetData().GetStates(), settings, done)
+                .Where(r => r.IsPending)
+                .OrderBy(r => r.Name, StringComparer.CurrentCultureIgnoreCase)
+                .Select(r => new SummaryItem(r.Name,
+                    string.Format(Loc(r.Setup.IsInstaller ? "LOCQuiverSummarySetupInstaller" : "LOCQuiverSummarySetupBuilder"), r.DownloadedVersion ?? "?"),
+                    () => UpdateOrRunSetup(r)))
+                .ToList();
+        }
 
         /// <summary>The installed apps set up by hand (<see cref="SetupInfo"/>), with their download and setup state.</summary>
         private List<SetupAppRow> SetupRows(IEnumerable<QuiverAppState> states, QuiverSettings settings, IDictionary<string, string> done)
@@ -1600,7 +1680,9 @@ namespace QuiverLibrary.Playnite
         {
             if (args.Game.PluginId == Id)
             {
-                yield return new QuiverInstallController(args.Game, this);
+                yield return IsStandaloneGame(args.Game)
+                    ? (InstallController)new StandaloneInstallController(args.Game, this)
+                    : new QuiverInstallController(args.Game, this);
             }
         }
 
@@ -1608,7 +1690,9 @@ namespace QuiverLibrary.Playnite
         {
             if (args.Game.PluginId == Id)
             {
-                yield return new QuiverUninstallController(args.Game, this);
+                yield return IsStandaloneGame(args.Game)
+                    ? (UninstallController)new StandaloneUninstallController(args.Game, this)
+                    : new QuiverUninstallController(args.Game, this);
             }
         }
 
@@ -1621,6 +1705,7 @@ namespace QuiverLibrary.Playnite
 
             var game = args.Game;
             LaunchTarget exe = null;
+            List<LaunchTarget> choices = null;
             string problem = null;
             QuiverAppState state = null;
             ExecutableEntry entry = null;
@@ -1657,7 +1742,9 @@ namespace QuiverLibrary.Playnite
                     var executables = LoadExecutables();
                     entry = executables.Find(state.App);
                     settings = LoadSettings();
-                    exe = PlanFor(state, executables, settings)?.Play;
+                    var plan = PlanFor(state, executables, settings);
+                    exe = plan?.Play;
+                    choices = plan?.PlayChoices;
                     if (exe == null)
                     {
                         // An installer that puts the game where the player chooses: not run yet, or somewhere else.
@@ -1681,6 +1768,19 @@ namespace QuiverLibrary.Playnite
             if (exe == null)
             {
                 yield return new QuiverErrorPlayController(game, problem);
+                yield break;
+            }
+
+            if (choices != null && choices.Count > 0)
+            {
+                // Several ways to play one app: Playnite asks which one.
+                foreach (var choice in choices)
+                {
+                    ExpandLanguage(choice);
+                    ApplyDisplay(game, choice, entry, state, settings);
+                    yield return new QuiverProcessPlayController(game, choice, choice.Name);
+                }
+
                 yield break;
             }
 
@@ -1790,6 +1890,16 @@ namespace QuiverLibrary.Playnite
                         MenuSection = GameMenuSection,
                         Description = Loc("LOCQuiverMenuExportAchievements"),
                         Action = a => ExportAchievements(game, state.InstallDirectory, achievements),
+                    });
+                }
+
+                if (state.App.IsStandalone && state.IsInstalled)
+                {
+                    items.Add(new GameMenuItem
+                    {
+                        MenuSection = GameMenuSection,
+                        Description = Loc("LOCQuiverMenuStandaloneUpdate"),
+                        Action = a => CheckStandaloneReleaseNow(game),
                     });
                 }
             }
@@ -2158,7 +2268,7 @@ namespace QuiverLibrary.Playnite
                 var states = GetData().GetStates();
                 var names = QuiverGameNaming.BuildNames(states.Select(s => s.App));
                 options = states
-                    .Where(s => !s.IsInstalled)
+                    .Where(s => !s.InstalledInQuiver && !s.App.IsStandalone) // apps outside Quiver aren't in Quiver's library
                     .Select(s => new QuiverAppOption(s, names[s.App.FolderName]))
                     .OrderBy(o => o.DisplayName, StringComparer.CurrentCultureIgnoreCase)
                     .ToList();
@@ -2231,7 +2341,7 @@ namespace QuiverLibrary.Playnite
                     Logger.Error(e, $"Cannot read Quiver state of {folderName} after installing it.");
                 }
 
-                if (result.Success && state != null && state.IsInstalled)
+                if (result.Success && state != null && state.InstalledInQuiver)
                 {
                     AddOrRefreshInstalledGame(state, picked.DisplayName);
                     return;
@@ -2272,7 +2382,7 @@ namespace QuiverLibrary.Playnite
                 Logger.Error(e, $"Cannot read Quiver state of {app.FolderName} after installing it.");
             }
 
-            if (state != null && state.IsInstalled)
+            if (state != null && state.InstalledInQuiver)
             {
                 AddOrRefreshInstalledGame(state, picked.DisplayName);
                 return;
@@ -2292,8 +2402,8 @@ namespace QuiverLibrary.Playnite
                     g.PluginId == Id && string.Equals(g.GameId, folderName, StringComparison.OrdinalIgnoreCase));
                 if (existing != null)
                 {
-                    existing.IsInstalled = true;
-                    existing.InstallDirectory = state.InstallDirectory;
+                    existing.IsInstalled = state.IsInstalled;
+                    existing.InstallDirectory = state.IsInstalled ? state.InstallDirectory : null;
                     if (state.Version != null)
                     {
                         existing.Version = state.Version;
@@ -2306,7 +2416,9 @@ namespace QuiverLibrary.Playnite
                     PlayniteApi.Database.ImportGame(ToMetadata(state, displayName, DisabledFeatures()), this);
                 }
 
-                Notify($"install-{folderName}", string.Format(Loc("LOCQuiverInstallDone"), displayName), NotificationType.Info);
+                Notify($"install-{folderName}", state.AwaitingReadyTag
+                    ? AwaitingReadyTagText(displayName)
+                    : string.Format(Loc("LOCQuiverInstallDone"), displayName), NotificationType.Info);
             }
             catch (Exception e)
             {
@@ -2386,6 +2498,13 @@ namespace QuiverLibrary.Playnite
                     PlayniteApi.Database.Games.Update(game);
                     changed++;
                 }
+
+                var ours = PlayniteApi.Database.Games.Where(g => g.PluginId == Id && !string.IsNullOrEmpty(g.GameId)).ToList();
+                foreach (var game in MarkGoneAppsUninstalled(ours, apps.Keys.ToList()))
+                {
+                    PlayniteApi.Database.Games.Update(game);
+                    changed++;
+                }
             }
 
             CheckSetupUpdates(states);
@@ -2395,6 +2514,12 @@ namespace QuiverLibrary.Playnite
         #endregion
 
         internal static string Loc(string key) => ResourceProvider.GetString(key);
+
+        /// <summary>Why a game installed in Quiver Launcher isn't installed in Playnite: it lacks the ready tag of the settings.</summary>
+        internal string AwaitingReadyTagText(string gameName)
+        {
+            return string.Format(Loc("LOCQuiverAwaitingReadyTag"), gameName, LoadSettings().ReadyTag?.Trim());
+        }
 
         internal void Notify(string id, string text, NotificationType type)
         {

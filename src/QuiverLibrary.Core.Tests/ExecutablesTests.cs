@@ -706,7 +706,7 @@ namespace QuiverLibrary.Core.Tests
             Assert.False(string.IsNullOrWhiteSpace(db.FindSetup(sfa3).Notes));
             var ttt2 = db.FindSetup(new QuiverApp { Repository = "shihabal3amri/tekken-tag-tournament-2-pc" });
             Assert.EndsWith("\"{GameDir}\"", ttt2.Update.Arguments);
-            Assert.Null(db.FindSetup(new QuiverApp { Repository = "Rotmill/Dino-Crisis-Modern-Edition" }).Update);
+            Assert.Null(db.FindSetup(new QuiverApp { FolderName = "DinoCrisis-DinoCrisisModernEdition" }).Update);
             Assert.StartsWith("/silent ", ttt2.Install.Arguments);
             Assert.Null(db.FindSetup(new QuiverApp { Repository = "masterspike52/reNut" }));
             Assert.Null(db.FindSetup(new QuiverApp { Repository = "someone/unknown" }));

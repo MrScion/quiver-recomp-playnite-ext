@@ -60,7 +60,7 @@ namespace QuiverLibrary.Playnite.Controllers
             }
 
             var state = _plugin.GetAppState(Game.GameId);
-            if (!result.Success || (state != null && state.IsInstalled))
+            if (!result.Success || (state != null && state.InstalledInQuiver))
             {
                 Logger.Warn($"Quiver --uninstall {Game.GameId} exited with {result.ExitCode}:{Environment.NewLine}{result.Output}");
                 var reason = result.Success ? QuiverLibraryPlugin.Loc("LOCQuiverUninstallFilesRemain") : result.Summary();

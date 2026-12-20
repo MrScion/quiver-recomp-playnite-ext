@@ -180,6 +180,100 @@ namespace QuiverLibrary.Core.Tests
         }
 
         [Fact]
+        public void ReadyTag_OnlyTaggedInstallsCountAsInstalled_OthersStayInstalledInQuiver()
+        {
+            using (var temp = new TempDirectory())
+            {
+                CreatePortableOverV3(temp);
+                WriteV4Library(temp);
+                temp.WriteFile(@"Apps\Standalone-Port\Game.exe");
+                var data = QuiverLibraryData.For(QuiverInstallation.FromPath(temp.Path));
+                data.ReadyTag = " UltraWide ";
+                data.StandaloneEntries = new List<ExecutableEntry>
+                {
+                    new ExecutableEntry { Name = "Standalone", FolderName = "Standalone-Port", Standalone = new StandaloneInfo() },
+                };
+
+                var states = data.GetStates().ToDictionary(s => s.App.FolderName);
+
+                // The player's tag (overrides.tags), without case or spaces.
+                var tagged = states["TheLegendOfZeldaSpiritTracks-SpiritTracksRecomp"];
+                Assert.True(tagged.IsInstalled);
+                Assert.True(tagged.InstalledInQuiver);
+                Assert.False(tagged.AwaitingReadyTag);
+
+                var untagged = states["GoldenEye007-GoldenEye007XBLAPCRecomp"];
+                Assert.False(untagged.IsInstalled);
+                Assert.True(untagged.InstalledInQuiver);
+                Assert.True(untagged.AwaitingReadyTag);
+                Assert.Equal("v0.9.7a", untagged.Version);
+
+                Assert.False(states["NotInstalled-Port"].InstalledInQuiver);
+                Assert.False(states["NotInstalled-Port"].AwaitingReadyTag);
+
+                // Apps outside Quiver have no Quiver tags: left alone.
+                Assert.True(states["Standalone-Port"].IsInstalled);
+
+                data.ReadyTag = "";
+                Assert.True(data.GetState(untagged.App, data.AppsFolder).IsInstalled);
+            }
+        }
+
+        /// <summary>
+        /// Quiver Launcher 4.3 portable (portable_paths.rs): paths inside its folder are saved relative to it, as on the
+        /// user's computer ("./Apps/…" in installs.json, the install's "folder" being the catalog's slug).
+        /// </summary>
+        [Fact]
+        public void GetState_Quiver43RelativePaths_AreReadAgainstThePortableFolder()
+        {
+            using (var temp = new TempDirectory())
+            {
+                CreatePortableOverV3(temp);
+                WriteV4Library(temp);
+                temp.WriteFile(@"data\apps-folder.json", "{\"path\":\"./Apps\"}", bom: false);
+                temp.WriteFile(@"data\installs.json", "{" +
+                    "\"k1700\":{\"dir\":\"./Apps/GoldenEye007-GoldenEye007XBLAPCRecomp\",\"executables\":[\"007.exe\"],\"folder\":\"goldeneye-007\",\"inApps\":true,\"version\":\"v0.9.8d\"}," +
+                    "\"github:alexbeav/syphon-filter-2-recompiled\":{\"dir\":\"./Apps/SyphonFilter2-Recompiled\",\"executables\":[],\"folder\":\"syphon-filter-2-recompiled\",\"version\":\"v0.2.0\"," +
+                    "\"program\":\"./Apps/SyphonFilter2-Recompiled/SF2.exe\"}," +
+                    "\"k175\":{\"executables\":[\"SpiritTracks.exe\"],\"folder\":\"TheLegendOfZeldaSpiritTracks-SpiritTracksRecomp\",\"group\":\"NDS\",\"version\":\"v0.4.0\"," +
+                    "\"launch\":{\"programs\":[\"bin\\\\Spirit.exe\",\"./Apps/NDS/TheLegendOfZeldaSpiritTracks-SpiritTracksRecomp/Play.bat\",\"./Apps/Elsewhere/x.exe\"]}}" +
+                    "}", bom: false);
+                var data = (QuiverV4LibraryData)QuiverLibraryData.For(QuiverInstallation.FromPath(temp.Path));
+
+                Assert.Equal(temp.Path, data.PortableRoot);
+                Assert.Equal(temp.Combine("Apps"), data.AppsFolder);
+                var states = data.GetStates().ToDictionary(s => s.App.FolderName);
+
+                var ge = states["GoldenEye007-GoldenEye007XBLAPCRecomp"];
+                Assert.True(ge.IsInstalled);
+                Assert.Equal(temp.Combine("Apps", "GoldenEye007-GoldenEye007XBLAPCRecomp"), ge.InstallDirectory);
+
+                var sf = states["SyphonFilter2-Recompiled"];
+                Assert.True(sf.IsInstalled);
+                Assert.Equal(new[] { temp.Combine("Apps", "SyphonFilter2-Recompiled", "SF2.exe") }, sf.QuiverPrograms);
+
+                var st = states["TheLegendOfZeldaSpiritTracks-SpiritTracksRecomp"];
+                Assert.True(st.IsInstalled);
+                Assert.Equal(new[] { @"bin\Spirit.exe", "Play.bat", "SpiritTracks.exe" }, st.QuiverPrograms);
+            }
+        }
+
+        [Fact]
+        public void Paths_AreResolvedAsQuiverDoes()
+        {
+            Assert.Equal(@"E:\Q\Apps\Game", QuiverV4Paths.Resolve("./Apps/Game", @"E:\Q"));
+            Assert.Equal(@"E:\Apps", QuiverV4Paths.Resolve("../Apps", @"E:\Q"));
+            Assert.Equal(@"E:\Games\Apps", QuiverV4Paths.Resolve("/Games/Apps", @"E:\Q\data"));
+            Assert.Equal(@"E:\Q", QuiverV4Paths.Resolve(".", @"E:\Q"));
+            Assert.Equal(@"D:\Apps\X", QuiverV4Paths.Resolve(@"D:\Apps\X", @"E:\Q"));
+            Assert.Equal(@"\\nas\share\Apps", QuiverV4Paths.Resolve(@"\\nas\share\Apps", @"E:\Q"));
+            Assert.Null(QuiverV4Paths.Resolve("  ", @"E:\Q"));
+            Assert.Null(QuiverV4Paths.Resolve("Apps", null));
+            Assert.True(QuiverV4Paths.IsExplicitRelative("./x"));
+            Assert.False(QuiverV4Paths.IsExplicitRelative("Play.bat"));
+        }
+
+        [Fact]
         public void GetState_AFolderThatIsGone_IsNotInstalled()
         {
             using (var temp = new TempDirectory())

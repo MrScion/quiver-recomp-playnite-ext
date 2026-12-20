@@ -98,6 +98,15 @@ namespace QuiverLibrary.Playnite.Settings
             gamesRow.Children.Add(gamesBox);
             root.Children.Add(gamesRow);
 
+            root.Children.Add(Header("LOCQuiverSettingsReadyTagHeader", 20));
+            root.Children.Add(Hint(ResourceProvider.GetString("LOCQuiverSettingsReadyTagHint")));
+            var readyTagBox = new TextBox { VerticalContentAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 8, 0, 0) };
+            readyTagBox.SetBinding(TextBox.TextProperty, new Binding(nameof(QuiverSettingsViewModel.ReadyTag))
+            {
+                UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged,
+            });
+            root.Children.Add(readyTagBox);
+
             AddCheck(root, "LOCQuiverSettingsSyncLastPlayed", "LOCQuiverSettingsSyncLastPlayedHint", nameof(QuiverSettingsViewModel.SyncLastPlayed));
             AddCheck(root, "LOCQuiverSettingsGamepadExit", "LOCQuiverSettingsGamepadExitHint", nameof(QuiverSettingsViewModel.GamepadExit));
             AddCheck(root, "LOCQuiverSettingsPlayThroughQuiver", "LOCQuiverSettingsPlayThroughQuiverHint", nameof(QuiverSettingsViewModel.PlayThroughQuiver));

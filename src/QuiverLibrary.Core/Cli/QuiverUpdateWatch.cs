@@ -28,7 +28,7 @@ namespace QuiverLibrary.Core.Cli
         {
             this.data = data;
             this.appsFolder = appsFolder;
-            var states = installed.Where(s => s.IsInstalled).ToList();
+            var states = installed.Where(s => s.InstalledInQuiver).ToList();
             byName = new Dictionary<string, QuiverApp>(StringComparer.OrdinalIgnoreCase);
             foreach (var state in states)
             {
@@ -92,7 +92,7 @@ namespace QuiverLibrary.Core.Cli
 
             var state = data.GetState(app, appsFolder);
             before.TryGetValue(app.FolderName, out var old);
-            var now = state.IsInstalled ? QuiverSetupUpdates.Fingerprint(state.InstallDirectory, state.Version) : null;
+            var now = state.InstalledInQuiver ? QuiverSetupUpdates.Fingerprint(state.InstallDirectory, state.Version) : null;
             if (now == null || string.Equals(now, old, StringComparison.OrdinalIgnoreCase))
             {
                 lock (sync)

@@ -199,6 +199,73 @@ Achievements extension knows none of these games. What the extension does today
 
 ## Changelog
 
+**0.4.10**
+- Summary notifications: what a library update finds for several apps (games to set up again after a Quiver update,
+  apps not made portable, new GitHub releases of apps outside Quiver) is shown in one notification per kind, with
+  the number of apps and their names and versions, instead of one notification per app. Clicking it acts on the app
+  when there is only one, or lets you choose which one. Games still waiting to be set up again stay in the summary
+  until they are done.
+
+**0.4.9**
+- Updating the library (and "Refresh install status") now also marks as not installed the games whose app is no
+  longer in Quiver Launcher's library at all (removed from it, its entry deleted...); before, Playnite left them
+  installed because the library no longer returned them.
+
+**0.4.8**
+- New setting "Installed only with this Quiver tag" (General): when set (for example to a "working" tag you give
+  your apps in Quiver Launcher), only the apps installed in Quiver that have that tag are installed in Playnite. The
+  other installed apps are still imported, as not installed, and become installed once tagged in Quiver and the
+  library is updated. Empty (the default) keeps the old behaviour. Apps outside Quiver are not affected.
+
+**0.4.7**
+- Apps outside Quiver Launcher: an entry with `standalone` (GitHub repository and release file pattern) is imported
+  from its folder in the apps folder like a Quiver app, even though Quiver does not know it. Playnite installs it
+  from the latest GitHub release (zip only, checked against GitHub's SHA-256 when given, unpacked over the folder
+  without deleting anything), uninstalls it to the Recycle Bin, checks GitHub for a new release at most every six
+  hours when the library is updated (a notification installs it) and offers "Check GitHub for a new version..." in
+  the game menu.
+- First one: Jet Set Radio Future (Jet2, `2Jet2Set/Jet2`): Play is `Jet2.exe`, its launcher is another action.
+
+**0.4.6**
+- BLiNX 2: Play is the installed game (`game\BLiNX2.exe`) instead of the setup wizard, which becomes "Setup".
+- Astro Bot: Play is `AstroHybrid.exe --play`, which starts the game with the settings chosen in its app, without
+  a console window; save folders added.
+- Sonic the Hedgehog (2006): the common display settings (fullscreen and internal resolution) on portable installs.
+- Dino Crisis, Astro Bot and Sonic the Hedgehog (2006) are also matched by folder name.
+
+**0.4.5**
+- Executables database: Shadow the Hedgehog (NukkoroRecomp: plays the built game, with Settings, Mod Manager and
+  Setup), Power Stone 1 and 2 (Energy Rocks, from the shared games folder, with the common display settings) and
+  Pikmin 4 (Pluckomp: plays without the launcher's window, "Setup pending" until the launcher has built it).
+
+**0.4.4**
+- Resident Evil Outbreak: Play asks for File #1 or File #2; each one selects its game in the launcher's
+  `data\settings.json` and opens the launcher on it (the game can't be started without it: the launcher passes it
+  the controller and the audio). It is also matched by folder name now, as Quiver Launcher 4 gives no repository.
+- Executables database: `playChoices` (several play actions for one app, Playnite asks which one) and
+  `jsonSettings` (top-level string values written into a program's JSON settings file just before it starts).
+
+**0.4.3**
+- Apps that ship a `recomplauncher.json` (the setup file Quiver Launcher 4.3 reads too) and have no executables
+  database entry are played as that file says: its start program with its arguments and environment
+  (`RECOMPLAUNCHER=1`, so the port skips its own launcher window), without the player's game copy, which the port
+  keeps after its setup. "Setup pending" comes from its `prepare.done` files, the setup program is offered as "Setup"
+  when it can be opened on its own, and its `saves` are used for the save folder menu and Ludusavi.
+- An entry's `setup.built` may name several files with `;`: all of them have to be there.
+
+**0.4.2**
+- Executables database: entries for Silent Hill: Origins (Native PC Port: plays `sho.exe`, the launcher as Setup),
+  Burnout 3 (Takedawn), Star Fox: Assault, Jet Set Radio Future (jsrf-recomp: plays the game itself instead of its
+  `.cmd`), Boom Boom Rocket Revolution (`--play`), Stunt Race FX Remastered, Sly Cooper (SafeHouse) and Crash Team
+  Racing Nitro-Fueled's new project (launcher, plus "Play without launcher"). They are matched by folder name, as
+  apps added from Quiver Launcher 4's catalog don't say their repository.
+
+**0.4.1**
+- Quiver Launcher 4.3 support: a portable copy now saves the paths inside its folder as relative ones (`./Apps/...`
+  in `installs.json` and `apps-folder.json`). They are read as Quiver reads them, so every installed game keeps its
+  folder and id (before, games whose install folder name differs from the catalog's showed as not installed).
+- Apps without an executables database entry also use the programs picked in Quiver's launch options to settle a tie.
+
 **0.4.0**
 - Quiver Launcher 4 support. Version 4 is a rewrite with new library files and no command line: the library is
   read from its data folder (`library.json`, `catalog.json`, `installs.json`, `apps-folder.json`; portable copy or

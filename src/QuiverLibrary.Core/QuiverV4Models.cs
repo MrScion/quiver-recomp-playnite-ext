@@ -128,9 +128,16 @@ namespace QuiverLibrary.Core
         [DataMember(Name = "executables")]
         public List<string> Executables { get; set; }
 
-        /// <summary>A program the player picked, or the one a Windows installer installed: absolute.</summary>
+        /// <summary>
+        /// A program the player picked, or the one a Windows installer installed: absolute, or relative like
+        /// <see cref="Dir"/> (see <see cref="QuiverV4Paths"/>).
+        /// </summary>
         [DataMember(Name = "program")]
         public string Program { get; set; }
+
+        /// <summary>The game's launch options in Quiver (4.2 and later).</summary>
+        [DataMember(Name = "launch")]
+        public QuiverV4Launch Launch { get; set; }
 
         /// <summary>Milliseconds since 1970 (UTC) when Quiver last started it.</summary>
         [DataMember(Name = "lastPlayed")]
@@ -139,6 +146,18 @@ namespace QuiverLibrary.Core
         /// <summary>Seconds played in the sessions Quiver started.</summary>
         [DataMember(Name = "playTime")]
         public double? PlayTime { get; set; }
+    }
+
+    /// <summary><c>launch</c> of an install: how Quiver starts the game.</summary>
+    [DataContract]
+    public class QuiverV4Launch
+    {
+        /// <summary>
+        /// The programs picked for the game: relative to the app's folder (<c>"Play_Buffy.bat"</c>), or, with an explicit
+        /// prefix (<c>"./Apps/…"</c>), to the portable copy's folder.
+        /// </summary>
+        [DataMember(Name = "programs")]
+        public List<string> Programs { get; set; }
     }
 
     /// <summary>One value of <c>catalog.json</c> (an object keyed by the app's id): the catalog's data for a library app.</summary>
@@ -178,7 +197,7 @@ namespace QuiverLibrary.Core
         public string FolderName { get; set; }
     }
 
-    /// <summary><c>apps-folder.json</c>: the apps folder the player picked (absolute).</summary>
+    /// <summary><c>apps-folder.json</c>: the apps folder the player picked (absolute, or relative: see <see cref="QuiverV4Paths"/>).</summary>
     [DataContract]
     public class QuiverV4AppsFolder
     {

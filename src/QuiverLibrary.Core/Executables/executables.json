@@ -813,13 +813,14 @@
     },
     {
       "name": "Dino Crisis",
+      "folderName": "DinoCrisis-DinoCrisisModernEdition",
       "repository": "Rotmill/Dino-Crisis-Modern-Edition",
       "play": { "file": "DinoCrisisME.exe", "searchSubfolders": true },
       "others": [
         { "name": "Setup", "file": "DinoCrisisME_Setup.exe" }
       ],
       "reviewed": true,
-      "source": "README and installer/Setup.cs: DinoCrisisME_Setup.exe builds the game from the player's disc image into a folder of their choice (default %USERPROFILE%\\Games\\DinoCrisisME); DinoCrisisME.exe there is the game, Uninstall.exe removes it. User data: installer/dcme_install.py: memory cards card1.mcd/card2.mcd in data\\ next to the game, quicksaves in data\\quicksaves.",
+      "source": "README and installer/Setup.cs: DinoCrisisME_Setup.exe builds the game from the player's disc image into a folder of their choice (default %USERPROFILE%\\Games\\DinoCrisisME); DinoCrisisME.exe there is the game, Uninstall.exe removes it. Seen on the other PC (2026-12-20, v1.08): installed into game\\ inside the app (USA disc SLUS_009.22; game\\data\\dc_user.cfg ui.lang=3, scr.ratio=4 set by the player), found by searchSubfolders. User data: installer/dcme_install.py: memory cards card1.mcd/card2.mcd in data\\ next to the game, quicksaves in data\\quicksaves.",
       "userData": { "portable": "builtin", "local": "data", "saves": "card1.mcd;card2.mcd;quicksaves" },
       "setup": {"kind": "installer", "defaultInstallDir": "%USERPROFILE%\\Games\\DinoCrisisME", "notes": "installer/Setup.cs runs its embedded installer/dcme_install.py with -DiscPath, -InstallPath, -Lang en|ru and the switches -SkipPrereq, -NoShortcut, -RecompZip <zip> (parse_args: also -KeepBuildTree, -RemoveTools, -DryRun, -Toolchain); DinoCrisisME_Setup.exe itself takes no arguments (Main()), so there is no unattended install of the downloaded program. An update runs the setup again with the disc image."}
     },
@@ -1023,9 +1024,14 @@
     {
       "name": "Resident Evil Outbreak",
       "repository": "Ninjacornix/reo",
+      "folderName": "ResidentEvilOutbreak-REOutbreakResidentEvilOutbreakNativePCPort",
       "play": { "file": "Outbreak.Launcher.exe" },
+      "playChoices": [
+        { "name": "File #1", "file": "Outbreak.Launcher.exe", "jsonSettings": [ { "file": "data\\settings.json", "key": "SelectedGame", "value": "file1" } ] },
+        { "name": "File #2", "file": "Outbreak.Launcher.exe", "jsonSettings": [ { "file": "data\\settings.json", "key": "SelectedGame", "value": "file2" } ] }
+      ],
       "reviewed": true,
-      "source": "README.md: Outbreak.Launcher.exe checks the ISO and builds the game locally (Build game, about 10 GB, data\\ beside the launcher or a chosen storage folder). User data: Seen in an install on the other PC (2026-11-05): data\\settings.json names the memory card folder data\\memory-cards\\default\\data (not made yet there).",
+      "source": "README.md: Outbreak.Launcher.exe checks the ISO and builds the game locally (Build game, about 10 GB, data\\ beside the launcher or a chosen storage folder). One launcher for both games: launcher/GameCatalog.cs SelectedGame (\"file1\" by default, \"file2\"), saved in data\\settings.json by launcher/Settings.cs and read when the launcher starts (desktop/MainWindow.Games.cs SelectGame). The game can't be started without the launcher: it passes the controller (Local\\REO-Pad-<guid> shared memory) and the audio to reo_launcher_game.exe, and has no option to start playing at once (only --page). So each play choice selects its game in settings.json and opens the launcher on it. User data: Seen in an install on the other PC (2026-11-05): data\\settings.json names the memory card folder data\\memory-cards\\default\\data (not made yet there).",
       "userData": { "portable": "builtin", "local": "data", "saves": "memory-cards;settings.json" },
       "achievements": { "kind": "none" },
       "setup": { "kind": "builder", "notes": "README.md: later launches reuse the build; an update may need 'Build game' again (not verified)." }
@@ -1156,19 +1162,18 @@
     },
     {
       "name": "Astro Bot",
+      "folderName": "AstroBot-AstroBotPCPortAstroHybrid",
       "repository": "imnotsharingmyname/pcportastrobot",
-      "play": {
-        "file": "Run-AstroHybrid.bat",
-        "environment": [ { "name": "KYTY_GPU_FULLSCREEN", "value": "1" } ]
-      },
+      "play": { "file": "AstroHybrid.exe", "arguments": "--play" },
       "others": [
         { "name": "Setup", "file": "AstroHybrid.exe" },
         { "name": "Classic launcher", "file": "AstroBot Launcher.exe" }
       ],
       "reviewed": true,
-      "source": "Game version: tested on 01.019.000 (README.txt). The US dump PPSA21564 01.007.000 reaches the title screen but crashes in thread OdxAsyncLoader when a new game or the world map loads (seen on the other PC with 1.0.8, 2026-11-15; the game window stays loading): open issue #54, 'Duplicated definition name []' on 1.0.8/1.0.9 (#27 fixed only its save mount). Tools/hybrid source (v1.0.5-1.0.7): AstroHybrid.exe (WPF) builds Build\\RunHybrid\\AstroBot.exe from the player's PS5 dump (GameSetup.cs:51-160) and its Play button runs cmd /c Run-AstroHybrid.bat with environment variables from Build\\astrohybrid-settings.json (LauncherService.cs:23-58, 191-316); it has no play-only option. Run-AstroHybrid.bat on its own uses its defaults (1920x1080, AstroBot.exe) and ignores the app's settings, so fullscreen is set here (KYTY_GPU_FULLSCREEN); ASTROHYBRID_EXE=AstroBot-NonRT.exe (faster lighting) is left out because that exe may not exist. Shows a console window. Not verified by running it. User data: not found (probably under Build\\RunHybrid); portable.txt is not read.",
+      "source": "Since AstroHybrid 1.2.x (seen with 1.2.41 on the other PC, 2026-12-20): Play-AstroBot.bat and recomplauncher.json start 'AstroHybrid.exe --play', which 'launches Astro Bot directly with your saved AstroHybrid settings without opening the launcher UI (#485)' (fullscreen, language, graphics from Build\\astrohybrid-settings.json), so Play is that instead of Run-AstroHybrid.bat with its defaults. Whether --play waits for the game (play time) is NOT VERIFIED. User data: recomplauncher.json saves: Build\\RunHybrid\\_sd, _sd_mem, _trophy and Build\\astrohybrid-settings.json. Older notes: game version: tested on 01.019.000 (README.txt). The US dump PPSA21564 01.007.000 reaches the title screen but crashes in thread OdxAsyncLoader when a new game or the world map loads (seen on the other PC with 1.0.8, 2026-11-15; the game window stays loading): open issue #54, 'Duplicated definition name []' on 1.0.8/1.0.9 (#27 fixed only its save mount). Tools/hybrid source (v1.0.5-1.0.7): AstroHybrid.exe (WPF) builds Build\\RunHybrid\\AstroBot.exe from the player's PS5 dump (GameSetup.cs:51-160) and its Play button runs cmd /c Run-AstroHybrid.bat with environment variables from Build\\astrohybrid-settings.json (LauncherService.cs:23-58, 191-316); it has no play-only option. Run-AstroHybrid.bat on its own uses its defaults (1920x1080, AstroBot.exe) and ignores the app's settings, so fullscreen is set here (KYTY_GPU_FULLSCREEN); ASTROHYBRID_EXE=AstroBot-NonRT.exe (faster lighting) is left out because that exe may not exist. Shows a console window. Not verified by running it. portable.txt is not read.",
+      "userData": { "portable": "builtin", "local": "Build", "saves": "RunHybrid\\_sd;RunHybrid\\_sd_mem;RunHybrid\\_trophy;astrohybrid-settings.json" },
       "achievements": { "kind": "none" },
-      "setup": { "kind": "builder", "built": "Build\\RunHybrid\\AstroBot.exe", "install": { "file": "AstroHybrid.exe", "arguments": "--setup \"{Image}\"" }, "notes": "App.xaml.cs:38-50: AstroHybrid.exe --setup \"<dump folder>\" builds without the window (exit 0 on success, Logs\\setup.log); --remove-game removes it. After an update the app offers to convert the game again." }
+      "setup": { "kind": "builder", "built": "Build\\RunHybrid\\AstroBot.exe;Build\\RunHybrid\\kyty_gpu.dll", "install": { "file": "AstroHybrid.exe", "arguments": "--setup \"{Image}\"" }, "notes": "App.xaml.cs:38-50: AstroHybrid.exe --setup \"<dump folder>\" builds without the window (exit 0 on success, Logs\\setup.log); --remove-game removes it. After an update the app offers to convert the game again." }
     },
     {
       "name": "Cadence of Hyrule",
@@ -1256,14 +1261,23 @@
     },
     {
       "name": "Sonic the Hedgehog (2006)",
+      "folderName": "SonicTheHedgehog2006-MarathonRecompiled",
       "repository": "sonicnext-dev/MarathonRecomp",
       "play": { "file": "MarathonRecomp.exe" },
       "others": [
         { "name": "Setup", "file": "MarathonRecomp.exe", "arguments": "--install" }
       ],
       "reviewed": true,
-      "source": "README (v1.0.0) and MarathonRecomp/install/installer.cpp, main.cpp, user/paths.h, user/config_def.h: one program; the first start runs its installer, which asks for the player's Xbox 360 dump (disc or container; title update and DLC optional) and writes game\\ (default.xex), update\\ and dlc\\ next to the exe; --install runs the installer again. Same code base as Unleashed Recompiled. User data: %APPDATA%\\MarathonRecomp (config.toml, save\\SonicNextSaveData.bin), or next to the exe with an empty portable.txt. Display and language are in config.toml (Video Fullscreen = true by default, ResolutionScale = 1.0; System Language / VoiceLanguage, Spanish = 5); config.toml is outside the game folder unless portable, so there is no display entry. Achievements: save\\SonicNextAchievementData.bin (user/achievement_manager.h), its own format, not exported. Seen in the player's install (2026-11-22): v1.0.0, not started yet (no game\\, no %APPDATA%\\MarathonRecomp).",
+      "source": "README (v1.0.0) and MarathonRecomp/install/installer.cpp, main.cpp, user/paths.h, user/config_def.h: one program; the first start runs its installer, which asks for the player's Xbox 360 dump (disc or container; title update and DLC optional) and writes game\\ (default.xex), update\\ and dlc\\ next to the exe; --install runs the installer again. Same code base as Unleashed Recompiled. User data: %APPDATA%\\MarathonRecomp (config.toml, save\\SonicNextSaveData.bin), or next to the exe with an empty portable.txt. Display and language are in config.toml (Video Fullscreen = true by default, ResolutionScale = 1.0; System Language / VoiceLanguage, Spanish = 5); config.toml is outside the game folder unless portable, so there is no display entry. Achievements: save\\SonicNextAchievementData.bin (user/achievement_manager.h), its own format, not exported. Seen in the player's install (2026-11-22): v1.0.0, not started yet (no game\\, no %APPDATA%\\MarathonRecomp). Seen on the other PC (2026-12-20, v1.0.1): installed (game\\default.xex), portable (portable.txt, config.toml and save\\ next to the exe), Language = \"Spanish\", VoiceLanguage = \"English\"; so the display entry works on a portable install (config.toml next to the exe; without portable.txt it is not found and only logged).",
       "userData": { "portable": "portable.txt", "appData": "%APPDATA%\\MarathonRecomp", "local": "", "saves": "save;config.toml" },
+      "display": {
+        "nativeHeight": 720,
+        "integerScale": false,
+        "configFile": "config.toml",
+        "fullscreenConfig": "Fullscreen = true",
+        "scaleConfig": "ResolutionScale = {Scale}",
+        "notes": "config.toml [Video] Fullscreen and ResolutionScale (decimal, 1.0 = 720p; same code base as Unleashed Recompiled). The game's own upper limit for ResolutionScale is NOT VERIFIED."
+      },
       "achievements": { "kind": "custom", "file": "save\\SonicNextAchievementData.bin;%APPDATA%\\MarathonRecomp\\save\\SonicNextAchievementData.bin" },
       "setup": { "kind": "builder", "built": "game\\default.xex", "notes": "The installer is the game's own first start (or --install). An update is a new release unpacked on top; the installed game\\ files stay the same across versions (README), so nothing has to be run again." }
     },
@@ -1459,12 +1473,16 @@
     {
       "name": "BLiNX 2: Masters of Time & Space",
       "repository": "apexJCL/blinx2-recomp",
-      "play": { "file": "blinx2-wizard.exe" },
+      "folderName": "BLiNX2MastersOfTimeSpace-Blinx2Recomp",
+      "play": { "file": "game\\BLiNX2.exe" },
+      "others": [
+        { "name": "Setup", "file": "blinx2-wizard.exe" }
+      ],
       "reviewed": true,
-      "source": "README.md and docs/packaging.md, docs/playing.md (v2026.11.2): blinx2-wizard.exe checks the disc (region-free, title 0x4D530065, version 1), builds in its build folder (%LOCALAPPDATA%\\blinx2-recomp, about 15 GB) and makes dist\\BLiNX2-<v>-windows\\BLiNX2-<v>-setup.exe, which installs for the user into %LOCALAPPDATA%\\Programs\\BLiNX2 (Start Menu entry); play with BLiNX2.exe, not cat_recomp.exe. Options: config\\config.toml keys or RECOMP_* environment variables (present.fullscreen / RECOMP_PRESENT_FULLSCREEN borderless, render.scale / RECOMP_RENDER_SCALE 1-4 of 640x480), F10 in-game menu. Play is the wizard (the only program in the app folder): the installed game is outside the app folder and play.file does not take %LOCALAPPDATA%, so once installed choose %LOCALAPPDATA%\\Programs\\BLiNX2\\BLiNX2.exe from the game menu ('Choose the game program'). Seen on the other PC (2026-11-16): nothing built yet. User data: %LOCALAPPDATA%\\BLiNX2\\hdd (settings config\\, logs logs\\), kept across updates and uninstall.",
+      "source": "Seen on the other PC (2026-12-20, v2026.12.2): the wizard built the game and its setup installed it into game\\ inside the app (game\\BLiNX2.exe, which starts the build in game\\versions\\<build> named by game\\current.txt; apply.exe, uninstall.exe), so Play is game\\BLiNX2.exe and the wizard is Setup. %LOCALAPPDATA%\\BLiNX2\\config\\config.toml there: render.scale 4, display.aspect 16:9, present.fullscreen true, system.language es. Older notes: README.md and docs/packaging.md, docs/playing.md (v2026.11.2): blinx2-wizard.exe checks the disc (region-free, title 0x4D530065, version 1), builds in its build folder (%LOCALAPPDATA%\\blinx2-recomp, about 15 GB) and makes dist\\BLiNX2-<v>-windows\\BLiNX2-<v>-setup.exe, which installs for the user into %LOCALAPPDATA%\\Programs\\BLiNX2 (Start Menu entry); play with BLiNX2.exe, not cat_recomp.exe. Options: config\\config.toml keys or RECOMP_* environment variables (present.fullscreen / RECOMP_PRESENT_FULLSCREEN borderless, render.scale / RECOMP_RENDER_SCALE 1-4 of 640x480), F10 in-game menu. Play is the wizard (the only program in the app folder): the installed game is outside the app folder and play.file does not take %LOCALAPPDATA%, so once installed choose %LOCALAPPDATA%\\Programs\\BLiNX2\\BLiNX2.exe from the game menu ('Choose the game program'). Seen on the other PC (2026-11-16): nothing built yet. User data: %LOCALAPPDATA%\\BLiNX2\\hdd (settings config\\, logs logs\\), kept across updates and uninstall.",
       "userData": { "portable": "none", "appData": "%LOCALAPPDATA%\\BLiNX2", "saves": "hdd" },
       "achievements": { "kind": "none" },
-      "setup": { "kind": "installer", "defaultInstallDir": "%LOCALAPPDATA%\\Programs\\BLiNX2", "notes": "Two steps: the wizard builds a setup program, then BLiNX2-<v>-setup.exe installs it (a newer setup installs on top). The setup takes /S (silent), tested only under Proton per packaging.md; no install-folder option documented." }
+      "setup": { "kind": "installer", "built": "game\\BLiNX2.exe", "defaultInstallDir": "%LOCALAPPDATA%\\Programs\\BLiNX2", "notes": "Install it into game\\ inside the app (as on the other PC) so Play finds it. Two steps: the wizard builds a setup program, then BLiNX2-<v>-setup.exe installs it (a newer setup installs on top). The setup takes /S (silent), tested only under Proton per packaging.md; no install-folder option documented." }
     },
     {
       "name": "Alone in the Dark: The New Nightmare",
@@ -1564,6 +1582,169 @@
       "source": "README.md (v1.0): babel-recomp.exe opens a launcher (ROM picker, settings) unless config.ini SkipLauncher = 1 (so in the player's install, 2026-11-16); the ROM path is kept in rom.cfg (in the player's install it points to the user's Downloads folder, outside the app: moving or deleting that ROM breaks the game). Languages: European ROMs in languages\\ (any name), Ctrl+L picks the next language; Illusion of Time (Spain).sfc there since 2026-11-15. RetroAchievements (rcheevos, softcore; RetroAchievements = 1 in config.ini). User data: saves\\save.srm (SNES SRAM, compatible with the original .srm), seen in a played install (2026-11-14); save states via F1-F10.",
       "userData": { "portable": "builtin", "local": "", "saves": "saves\\save.srm" },
       "achievements": { "kind": "retroachievements" }
+    },
+    {
+      "name": "Silent Hill: Origins",
+      "folderName": "SilentHillOrigins-SilentHillOriginsNativePCPort",
+      "repository": "JawsoTW/Silent-Hill-Origins-Native-Port",
+      "play": { "file": "sho.exe" },
+      "others": [
+        { "name": "Setup", "file": "launcher.exe" }
+      ],
+      "reviewed": true,
+      "source": "README (How to play): the launcher has every setting and starts the game; running sho.exe directly skips the launcher. The disc image is picked once (launcher's Disc tab, or play.bat) and remembered. Seen in the other PC's install (2026-12-18, Quiver 4.3 catalog app, no repository in Quiver's files): launcher.exe, sho.exe and gamedata\\ at the top. User data: README: numbered .sav files in gamedata\\saves (build\\pc\\gamedata\\saves in a source build).",
+      "userData": { "portable": "builtin", "local": "gamedata", "saves": "saves" }
+    },
+    {
+      "name": "Burnout 3: Takedown",
+      "folderName": "Burnout3Takedown-Takedawn",
+      "repository": "xenophobentx/takedawn",
+      "play": { "file": "Takedawn\\Takedawn.exe" },
+      "others": [
+        { "name": "Setup", "file": "Takedawn-windows-x64-setup.exe" }
+      ],
+      "reviewed": true,
+      "source": "Takedawn\\README.txt (0.3.1): Takedawn-windows-x64-setup.exe installs the program (the user picked Takedawn\\ inside the app); Takedawn.exe --install <image> copies the disc's data and from then on Takedawn.exe starts that disc (the -pal and -ensv programs beside it are not started by hand). Seen in the other PC's install (2026-12-18): European disc, so its data is under 'Takedawn PAL'. User data: README: %APPDATA%\\Takedawn (saves, settings) and %LOCALAPPDATA%\\Takedawn (game data, shader cache), 'Takedawn PAL' for a European disc; portable with portable.txt beside Takedawn.exe (data\\Saves). Seen: %APPDATA%\\Takedawn PAL\\UDATA (Xbox saves). Which folder the portable copy keeps them in is NOT VERIFIED.",
+      "userData": { "portable": "portable.txt", "appData": "%APPDATA%\\Takedawn PAL", "local": "Takedawn\\data", "saves": "UDATA;Saves" },
+      "setup": { "kind": "builder", "built": "Takedawn\\Takedawn.exe", "notes": "README: to update, run the new setup over the installed copy (it offers 'Update Takedawn X to Y'); saves, settings and game data stay." }
+    },
+    {
+      "name": "Star Fox: Assault",
+      "folderName": "StarFoxAssault-StarfoxAssaultRecomp",
+      "repository": "Elroy1995/starfox-assault-recomp",
+      "play": { "file": "sfa.exe", "arguments": "--play" },
+      "others": [
+        { "name": "Setup", "file": "sfa.exe" }
+      ],
+      "reviewed": true,
+      "source": "PLAY.txt: put the disc image (.iso/.gcm, USA GF7E01 or Europe GF7P01) in the folder and run sfa.exe; its start screen has the disc, language, display and graphics options and hands a European disc to sfa-eu.exe by itself; --play skips the start screen. Whether --play also hands a European disc over is NOT VERIFIED. Not set up yet on the other PC (2026-12-18). User data: PLAY.txt: saves and settings in user\\ (user\\launcher.cfg for the start screen).",
+      "userData": { "portable": "builtin", "local": "user", "saves": "" }
+    },
+    {
+      "name": "Jet Set Radio Future",
+      "folderName": "JetSetRadioFuture-JsrfRecomp",
+      "repository": "apexJCL/jsrf-recomp",
+      "play": { "file": "game\\JetSetRadioFuture\\JetSetRadioFuture.exe" },
+      "others": [
+        { "name": "Setup", "file": "skates-wizard.exe" }
+      ],
+      "reviewed": true,
+      "source": "README and the install on the other PC (2026-12-18): skates-wizard.exe builds the game into game\\JetSetRadioFuture; 'Play Jet Set Radio Future.cmd' only starts game\\JetSetRadioFuture\\JetSetRadioFuture.exe from its folder (with start, so Playnite couldn't follow it). User data: README (Saves): an installed game keeps its saves in its own hdd\\ folder; not played yet, so NOT VERIFIED.",
+      "userData": { "portable": "builtin", "local": "game\\JetSetRadioFuture", "saves": "hdd" },
+      "setup": { "kind": "builder", "built": "game\\JetSetRadioFuture\\JetSetRadioFuture.exe" }
+    },
+    {
+      "name": "Boom Boom Rocket",
+      "folderName": "BoomBoomRocket-BoomBoomRocketRevolution",
+      "repository": "CorrieDivitt/BoomBoomRocketRevolution",
+      "play": { "file": "BoomBoomRocketRevolution.exe", "arguments": "--play" },
+      "others": [
+        { "name": "Setup", "file": "BoomBoomRocketRevolution.exe" }
+      ],
+      "reviewed": true,
+      "source": "README.txt and USER_GUIDE.md (1.0.3): BoomBoomRocketRevolution.exe is the launcher (Setup tab installs the game into 'Game Files' and DLC; Play starts boomboomrocket.exe); 'BoomBoomRocketRevolution.exe --play' starts the game straight away once it is set up and passes other options on to the game. Not set up yet on the other PC (2026-12-18). User data: README: saves, settings and profiles in Documents\\boomboomrocket (logs in its logs\\).",
+      "userData": { "portable": "none", "appData": "%USERPROFILE%\\Documents\\boomboomrocket", "saves": "" },
+      "setup": { "kind": "builder", "built": "Game Files\\default.xex" }
+    },
+    {
+      "name": "Stunt Race FX",
+      "folderName": "StuntRaceFX-StuntRaceFXRemastered",
+      "repository": "jeff-strutb/stuntracefx",
+      "play": { "file": "game\\stuntracefx.exe" },
+      "others": [
+        { "name": "Setup", "file": "StuntRaceFXBuilder.exe" }
+      ],
+      "reviewed": true,
+      "source": "Seen in the other PC's install (2026-12-18): StuntRaceFXBuilder.exe builds the game into game\\ (game\\stuntracefx.exe and its shaders). Where it saves is not known yet.",
+      "setup": { "kind": "builder" }
+    },
+    {
+      "name": "Sly Cooper and the Thievius Raccoonus",
+      "folderName": "SlyCooperAndTheThieviusRaccoonus-SafeHouse",
+      "repository": "FridiNaTor1/SafeHouse",
+      "play": { "file": "SafeHouse.exe" },
+      "reviewed": true,
+      "source": "README: SafeHouse (called ProjectCane until November 2026) is a launcher for the Sly Cooper ports (Sly 1, Sly 2; Sly 3 in development): pick a game, Install it from the disc image, then Play. No command line option to start a game straight away is documented, so Play is the launcher. User data: README (Windows portable): installed games in data\\installations, saves, settings and mods in data\\user beside bin\\; seen in the other PC's install (2026-12-18): data\\user\\Saves, sly1 and sly2 installed.",
+      "userData": { "portable": "builtin", "local": "data\\user", "saves": "Saves" }
+    },
+    {
+      "name": "Crash Team Racing: Nitro-Fueled",
+      "folderName": "CrashTeamRacingNitroFueled-CTRNitroFueledPC",
+      "repository": "Ryu7w7/OCTR-NitroFueled-PC",
+      "play": { "file": "Crash* Team Racing Nitro-Fueled.exe" },
+      "others": [
+        { "name": "Play without launcher", "file": "python\\python.exe", "arguments": "\"{AppDir}\\run.py\"" }
+      ],
+      "reviewed": true,
+      "source": "LEEME.txt (2026-12-18, project Ryu7w7/OCTR-NitroFueled-PC, which replaced GetLostIn's): 'Crash(TM) Team Racing Nitro-Fueled.exe' is the launcher (base game and update 1.21 folders, settings, JUGAR); launcher/launcher.cpp has no option to start the game straight away. Without the launcher: python\\python.exe run.py (console; the game language only from BB_LANGUAGE or bbport.ini game_language, not the launcher's launcher.ini language=20). Quiver 4 reinstalled the app in 'CrashTeamRacingNitroFueled-CTRNitroFueledPC (2)' and the dump folders CUSA13795 / CUSA13795-1.21 that launcher.ini names stayed in the old folder, which is gone: the launcher has to prepare the game again. User data: LEEME.txt: user\\ (saves, shader cache), backups\\; shadPS4 base: user\\savedata.",
+      "userData": { "portable": "builtin", "local": "user", "saves": "savedata" }
+    },
+    {
+      "name": "Shadow the Hedgehog (NukkoroRecomp)",
+      "folderName": "ShadowTheHedgehog-NukkoroRecomp",
+      "repository": "ZenKazeX/NukkoroRecomp",
+      "play": { "file": "game\\ShadowTheHedgehog.exe" },
+      "others": [
+        { "name": "Settings", "file": "game\\Settings.exe" },
+        { "name": "Mod Manager", "file": "game\\ModManager.exe" },
+        { "name": "Setup", "file": "NukkoroRecomp*Setup.exe" }
+      ],
+      "reviewed": true,
+      "source": "README (0.0.5/0.0.6): NukkoroRecomp-<version>-Setup.exe builds the game from the extracted PAL disc (GUPP8P) into the install folder of the player's choice; running it again on the same folder updates the game and keeps the saves. The game is ShadowTheHedgehog.exe; Settings.exe (display, sound, language, controller, keyboard) and ModManager.exe sit beside it. Seen in the install (2026-12-20): installed into game\\ inside the app (game\\install-info.json, disc GUPP8P). User data: README: 'Your settings and saves stay in the install folder'; seen: game\\save-data (the memory card .gci and SRAM.pc.raw) and display.cfg, options.cfg, pad.cfg, controls.cfg beside the exe.",
+      "userData": { "portable": "builtin", "local": "game", "saves": "save-data;options.cfg;display.cfg;pad.cfg;controls.cfg" },
+      "setup": { "kind": "builder", "built": "game\\ShadowTheHedgehog.exe", "notes": "README: to update, run the new setup on the same folder (or Settings > Check for updates); saves, settings and mods are kept. The extracted disc folder is needed again for an update." }
+    },
+    {
+      "name": "Power Stone (Energy Rocks)",
+      "folderName": "PowerStone-EnergyRocks",
+      "repository": "rolandhazoto/E-R",
+      "play": { "file": "{GamesDir}\\*\\energyrocks.exe" },
+      "others": [
+        { "name": "Setup", "file": "EnergyRocks-Setup.exe" }
+      ],
+      "display": {
+        "nativeHeight": 480,
+        "integerScale": true,
+        "maxScale": 8,
+        "configFile": "energyrocks.ini",
+        "fullscreenConfig": "fullscreen = true",
+        "scaleConfig": "resolution = {Scale}",
+        "notes": "energyrocks.ini comments: fullscreen (true/false, default false); resolution = internal resolution of the GPU renderer, 1 to 8 times 640x480, or auto. widescreen (off/auto/16:9) is left to the player."
+      },
+      "reviewed": true,
+      "source": "README.md (Energy Rocks, Power Stone 1 and 2, Dreamcast): EnergyRocks-Setup.exe builds energyrocks.exe from the player's disc images into a folder of their choice; energyrocks.exe opens a launcher with both games (a disc can be named on the command line, but the disc paths are the player's). Seen in the install (2026-12-20): put in the shared games folder as {GamesDir}\\Power Stone, European discs of both games. Language: energyrocks.ini [system] language: 'both its discs hold English text only'. User data: README: everything stays in the game's folder: energyrocks.ini and saves\\ (vmu_a1.bin, flash_eu.bin seen).",
+      "userData": { "portable": "builtin", "local": "", "saves": "saves;energyrocks.ini" },
+      "setup": { "kind": "installer", "defaultInstallDir": "{GamesDir}\\Power Stone", "notes": "README: running the setup again on the same folder with more discs builds them in too and keeps settings and saves." }
+    },
+    {
+      "name": "Pikmin 4",
+      "folderName": "Pikmin4-Pluckomp",
+      "repository": "TheDemandingNinja/Pluckomp",
+      "play": { "file": "Pluckomp.exe", "arguments": "--headless --do play" },
+      "others": [
+        { "name": "Setup", "file": "Pluckomp.exe" }
+      ],
+      "reviewed": true,
+      "source": "README.txt (0.3.1): Pluckomp.exe is the launcher: pick the base game, the 2.0.0 update and prod.keys, Install (builds game\\pluckomp.exe, 20-30 min), then Play. 'Play starts game/pluckomp.exe with your saves in profile/'; on Linux 'launch options --headless --do play: it starts the game with your saves in profile/, without the launcher's window'. Both options are in the Windows Pluckomp.exe too; that they work on Windows is NOT VERIFIED. Not set up yet on the other PC (2026-12-20). User data: README: profile\\ (saves), game\\shader-cache, launcher.toml.",
+      "userData": { "portable": "builtin", "local": "profile", "saves": "" },
+      "setup": { "kind": "builder", "built": "game\\pluckomp.exe", "notes": "README: Check updates / Update to X in the launcher rebuilds the game from the files chosen before; profile\\ and the shader cache are kept." }
+    },
+    {
+      "name": "Jet Set Radio Future",
+      "folderName": "JetSetRadioFuture-JetSetRadioFutureForPC",
+      "repository": "2Jet2Set/Jet2",
+      "standalone": {
+        "project": "Jet2",
+        "asset": "*-windows.zip",
+        "notes": "Not in Quiver Launcher's catalog (2026-12-20). Release zip (v0.9.16): Jet2.exe, launcher.exe, dxcompiler.dll, nvngx_dlss.dll, hd\\, mods\\music\\, android.apk, README.md at its top; no jsrf.ini, save\\ or game\\, so unpacking it over the folder keeps the player's files."
+      },
+      "play": { "file": "Jet2.exe" },
+      "others": [
+        { "name": "Launcher", "file": "launcher.exe" }
+      ],
+      "reviewed": true,
+      "source": "README.md (v0.9.16): Jet2 is a source port (based on Jet2Decomp), not a recompilation; 'Open launcher and give it your Jet Set Radio Future ISO. Press Play.' Seen on the other PC (2026-12-20): set up by hand in the apps folder outside Quiver (game\\default.xbe and game\\Media unpacked from the disc, jsrf.ini beside Jet2.exe: 3840x2160, fullscreen=1, msaa=8, hdr=1, language=4), and Jet2.exe started on its own (jsrf.log ends 'ended: the window was closed'), so Play is Jet2.exe and the launcher (ISO, Link, Make Android App) is another action. User data: everything beside the program: jsrf.ini (settings), save\\ (online.key, the online player; README: 'Link' shares saves and the online player between devices), mods\\music (custom songs), jsrf.log and logs\\.",
+      "userData": { "portable": "builtin", "local": "", "saves": "save;jsrf.ini" }
     }
   ]
 }

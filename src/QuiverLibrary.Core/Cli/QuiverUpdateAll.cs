@@ -42,7 +42,7 @@ namespace QuiverLibrary.Core.Cli
         {
             var result = new QuiverUpdateAllResult();
             var appsFolder = data.AppsFolder;
-            var limit = maxRounds ?? data.GetStates().Count(s => s.IsInstalled) + 1;
+            var limit = maxRounds ?? data.GetStates().Count(s => s.InstalledInQuiver) + 1;
             for (var round = 1; round <= Math.Max(1, limit); round++)
             {
                 if (cancel.IsCancellationRequested)

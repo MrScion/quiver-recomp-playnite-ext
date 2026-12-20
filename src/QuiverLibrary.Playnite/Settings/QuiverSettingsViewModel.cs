@@ -50,6 +50,8 @@ namespace QuiverLibrary.Playnite.Settings
         private string _beforeQuiverFolder;
         private string _beforeGamesFolder;
         private string _gamesFolder;
+        private string _beforeReadyTag;
+        private string _readyTag;
         private bool _beforeSyncLastPlayed;
         private bool _syncLastPlayed;
         private bool _beforeGamepadExit;
@@ -85,6 +87,13 @@ namespace QuiverLibrary.Playnite.Settings
         {
             get => _gamesFolder;
             set => SetValue(ref _gamesFolder, value);
+        }
+
+        /// <summary>Quiver tag an installed app needs to be installed in Playnite; empty = none.</summary>
+        public string ReadyTag
+        {
+            get => _readyTag;
+            set => SetValue(ref _readyTag, value);
         }
 
         /// <summary>What was found at <see cref="QuiverFolder"/> — refreshed as the user types.</summary>
@@ -165,6 +174,7 @@ namespace QuiverLibrary.Playnite.Settings
             var settings = plugin.LoadSettings();
             _quiverFolder = settings.QuiverFolder;
             _gamesFolder = settings.GamesFolder;
+            _readyTag = settings.ReadyTag;
             _syncLastPlayed = settings.SyncLastPlayed;
             _gamepadExit = settings.GamepadExit;
             _playThroughQuiver = settings.PlayThroughQuiver;
@@ -240,6 +250,7 @@ namespace QuiverLibrary.Playnite.Settings
         {
             _beforeQuiverFolder = QuiverFolder;
             _beforeGamesFolder = GamesFolder;
+            _beforeReadyTag = ReadyTag;
             _beforeSyncLastPlayed = SyncLastPlayed;
             _beforeGamepadExit = GamepadExit;
             _beforePlayThroughQuiver = PlayThroughQuiver;
@@ -255,6 +266,7 @@ namespace QuiverLibrary.Playnite.Settings
         {
             QuiverFolder = _beforeQuiverFolder;
             GamesFolder = _beforeGamesFolder;
+            ReadyTag = _beforeReadyTag;
             SyncLastPlayed = _beforeSyncLastPlayed;
             GamepadExit = _beforeGamepadExit;
             PlayThroughQuiver = _beforePlayThroughQuiver;
@@ -276,6 +288,7 @@ namespace QuiverLibrary.Playnite.Settings
             settings.QuiverFolder = (QuiverFolder ?? "").Trim();
             settings.GamesFolder = (GamesFolder ?? "").Trim();
             ExecutablePlanner.GamesDirOverride = settings.GamesFolder;
+            settings.ReadyTag = (ReadyTag ?? "").Trim();
             settings.DisabledFeatures = Features.Where(f => !f.IsEnabled).Select(f => f.Key).ToList();
             settings.SyncLastPlayed = SyncLastPlayed;
             settings.GamepadExit = GamepadExit;

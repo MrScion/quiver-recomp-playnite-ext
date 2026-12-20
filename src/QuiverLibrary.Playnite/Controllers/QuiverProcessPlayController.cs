@@ -24,20 +24,35 @@ namespace QuiverLibrary.Playnite.Controllers
         private readonly LaunchTarget _target;
         private Process _process;
 
-        public QuiverProcessPlayController(Game game, LaunchTarget target) : base(game)
+        public QuiverProcessPlayController(Game game, LaunchTarget target, string name = null) : base(game)
         {
             _target = target;
-            Name = game.Name;
+            Name = name ?? game.Name;
         }
 
         /// <summary>Whether <paramref name="target"/> needs this controller instead of Playnite's own.</summary>
         public static bool IsNeeded(LaunchTarget target)
         {
-            return target.Environment.Count > 0 || target.HideConsole || target.Program != null || target.Borderless;
+            return target.Environment.Count > 0 || target.HideConsole || target.Program != null || target.Borderless || target.JsonSettings.Count > 0;
         }
 
         public override void Play(PlayActionArgs args)
         {
+            foreach (var setting in _target.JsonSettings)
+            {
+                try
+                {
+                    if (!JsonSettingsFile.Set(setting.File, setting.Key, setting.Value))
+                    {
+                        Logger.Warn($"Could not set {setting.Key} = {setting.Value} in {setting.File}.");
+                    }
+                }
+                catch (Exception e)
+                {
+                    Logger.Warn(e, $"Could not set {setting.Key} = {setting.Value} in {setting.File}.");
+                }
+            }
+
             var info = new ProcessStartInfo(_target.StartPath, _target.Arguments ?? string.Empty)
             {
                 // The game's folder (the launcher's), not the engine's: the launcher starts it from there.
@@ -48,6 +63,18 @@ namespace QuiverLibrary.Playnite.Controllers
             foreach (var variable in _target.Environment)
             {
                 info.EnvironmentVariables[variable.Key] = variable.Value;
+                // recomplauncher.json's ports may expect their data folder to be there (Quiver makes it too).
+                if (variable.Key == RecompLauncherFile.DataVariable && !string.IsNullOrWhiteSpace(variable.Value))
+                {
+                    try
+                    {
+                        Directory.CreateDirectory(variable.Value);
+                    }
+                    catch (Exception e)
+                    {
+                        Logger.Warn(e, $"Could not create {variable.Value}.");
+                    }
+                }
             }
 
             Logger.Info($"Starting {_target.StartPath} {_target.Arguments} with {string.Join(", ", _target.Environment.Keys)}.");

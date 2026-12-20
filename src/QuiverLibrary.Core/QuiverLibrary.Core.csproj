@@ -24,6 +24,10 @@
     <!-- Framework assembly (DataContractJsonSerializer): no third-party JSON
          library, so nothing can version-clash with Playnite's own copies. -->
     <Reference Include="System.Runtime.Serialization" />
+    <!-- JavaScriptSerializer, for recomplauncher.json (a value may be a string or a list). -->
+    <Reference Include="System.Web.Extensions" />
+    <!-- ZipArchive, for the releases of the apps outside Quiver (framework assembly, nothing to ship). -->
+    <Reference Include="System.IO.Compression" />
   </ItemGroup>
 
   <ItemGroup>

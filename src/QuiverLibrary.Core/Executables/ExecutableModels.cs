@@ -67,7 +67,43 @@ namespace QuiverLibrary.Core.Executables
         public DisplayInfo Display { get; set; }
 
         /// <summary>False for an entry that only describes <see cref="UserData"/>: its programs are chosen automatically.</summary>
+        /// <summary>
+        /// More ways to play the same app, each with its <see cref="ExecutableTarget.Name"/>: with them, Playnite asks which one
+        /// when the game starts (Resident Evil Outbreak: File #1 and File #2 in one launcher). <see cref="Play"/> still marks
+        /// the game for everything else (setup, saves, display).
+        /// </summary>
+        [DataMember(Name = "playChoices", Order = 12, EmitDefaultValue = false)]
+        public List<ExecutableTarget> PlayChoices { get; set; }
+
+        /// <summary>
+        /// An app that is not in Quiver Launcher: the extension imports it on its own from the apps folder
+        /// (<see cref="FolderName"/> there) and installs and updates it from <see cref="Repository"/>'s GitHub releases.
+        /// </summary>
+        [DataMember(Name = "standalone", Order = 13, EmitDefaultValue = false)]
+        public StandaloneInfo Standalone { get; set; }
+
         public bool HasLaunchInfo => Play != null || (Others != null && Others.Count > 0);
+
+        public bool IsStandalone => Standalone != null && !string.IsNullOrWhiteSpace(FolderName);
+    }
+
+    /// <summary>An app outside Quiver Launcher (<see cref="ExecutableEntry.Standalone"/>).</summary>
+    [DataContract]
+    public class StandaloneInfo
+    {
+        /// <summary>The project's name, shown after the game's name when another app has the same name (as Quiver's projects).</summary>
+        [DataMember(Name = "project", Order = 1, EmitDefaultValue = false)]
+        public string Project { get; set; }
+
+        /// <summary>
+        /// The release file to install, as a file name pattern (<c>*</c> and <c>?</c>), for example <c>*-windows.zip</c>.
+        /// Only zip files are installed; empty: no install or update from GitHub.
+        /// </summary>
+        [DataMember(Name = "asset", Order = 2, EmitDefaultValue = false)]
+        public string Asset { get; set; }
+
+        [DataMember(Name = "notes", Order = 3, EmitDefaultValue = false)]
+        public string Notes { get; set; }
     }
 
     /// <summary>
@@ -362,6 +398,27 @@ namespace QuiverLibrary.Core.Executables
         /// </summary>
         [DataMember(Name = "borderless", Order = 8, EmitDefaultValue = false)]
         public bool Borderless { get; set; }
+
+        /// <summary>
+        /// Values written into the program's JSON settings file just before it starts (a launcher that remembers which game
+        /// to open). Only top-level string values; the rest of the file is kept as it is.
+        /// </summary>
+        [DataMember(Name = "jsonSettings", Order = 9, EmitDefaultValue = false)]
+        public List<JsonSetting> JsonSettings { get; set; }
+    }
+
+    [DataContract]
+    public class JsonSetting
+    {
+        /// <summary>The JSON file, relative to the app folder.</summary>
+        [DataMember(Name = "file", Order = 1)]
+        public string File { get; set; }
+
+        [DataMember(Name = "key", Order = 2)]
+        public string Key { get; set; }
+
+        [DataMember(Name = "value", Order = 3)]
+        public string Value { get; set; }
     }
 
     [DataContract]
@@ -399,6 +456,9 @@ namespace QuiverLibrary.Core.Executables
         /// <summary>See <see cref="ExecutableTarget.Borderless"/>.</summary>
         public bool Borderless { get; set; }
 
+        /// <summary>See <see cref="ExecutableTarget.JsonSettings"/>, with absolute file paths.</summary>
+        public List<JsonSetting> JsonSettings { get; set; } = new List<JsonSetting>();
+
         /// <summary>The file to start: <see cref="Program"/> or <see cref="Path"/>.</summary>
         public string StartPath => Program ?? Path;
     }
@@ -409,6 +469,9 @@ namespace QuiverLibrary.Core.Executables
         public LaunchTarget Play { get; set; }
 
         public List<LaunchTarget> Others { get; set; } = new List<LaunchTarget>();
+
+        /// <summary>See <see cref="ExecutableEntry.PlayChoices"/>: the ones found; empty when there are none or the player chose a program.</summary>
+        public List<LaunchTarget> PlayChoices { get; set; } = new List<LaunchTarget>();
 
         /// <summary>
         /// The database entry names a play program that isn't there yet: the game still has to be

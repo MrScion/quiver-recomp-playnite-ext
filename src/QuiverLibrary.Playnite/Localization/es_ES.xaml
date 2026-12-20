@@ -183,4 +183,38 @@
     <sys:String x:Key="LOCQuiverWaitTimedOut">Quiver Launcher ha tardado demasiado; si termina más tarde, usa "Actualizar estado de instalación".</sys:String>
     <sys:String x:Key="LOCQuiverWaitCancelled">cancelado.</sys:String>
     <sys:String x:Key="LOCQuiverUpdateAllInQuiver">Quiver Launcher 4 actualiza él mismo sus apps (actualización automática, o desde su ventana), así que se ha abierto. Cuando termine, usa "Actualizar estado de instalación".</sys:String>
+    <!-- Apps fuera de Quiver Launcher (executables.json "standalone") -->
+    <sys:String x:Key="LOCQuiverMenuStandaloneUpdate">Buscar una versión nueva en GitHub...</sys:String>
+    <sys:String x:Key="LOCQuiverStandaloneInstallActionName">Instalar desde GitHub</sys:String>
+    <sys:String x:Key="LOCQuiverStandaloneUnknownVersion">desconocida</sys:String>
+    <sys:String x:Key="LOCQuiverStandaloneUpdateAvailable">{0}: hay una versión nueva en GitHub, la {1} (instalada: {2}). Pulsa para instalarla.</sys:String>
+    <sys:String x:Key="LOCQuiverStandaloneUpdateConfirm" xml:space="preserve">¿Instalar {0} {1} (instalada: {2})?&#x0a;&#x0a;Se descarga {3} de GitHub y se descomprime encima de&#x0a;{4}&#x0a;&#x0a;No se borra nada de esa carpeta: tus ajustes, partidas y archivos del juego se quedan.</sys:String>
+    <sys:String x:Key="LOCQuiverStandaloneProgressChecking">Buscando versiones de {0} en GitHub...</sys:String>
+    <sys:String x:Key="LOCQuiverStandaloneProgressDownloading">Descargando {0} {1}...</sys:String>
+    <sys:String x:Key="LOCQuiverStandaloneProgressInstalling">Instalando {0} {1}...</sys:String>
+    <sys:String x:Key="LOCQuiverStandaloneUpToDate">{0} está al día: la {1} es la última versión de GitHub.</sys:String>
+    <sys:String x:Key="LOCQuiverStandaloneUpdated">{0} actualizado a la {1}.</sys:String>
+    <sys:String x:Key="LOCQuiverStandaloneFailed">No se ha podido instalar {0}: {1}</sys:String>
+    <sys:String x:Key="LOCQuiverStandaloneCheckFailed">No se ha podido consultar GitHub para {0}: {1}</sys:String>
+    <sys:String x:Key="LOCQuiverStandaloneNoAsset">la release {0} no tiene ningún archivo que coincida con "{1}".</sys:String>
+    <sys:String x:Key="LOCQuiverStandaloneNotZip">{0} no es un zip, así que hay que instalarlo a mano.</sys:String>
+    <sys:String x:Key="LOCQuiverStandaloneNoSource">{0} no tiene repositorio de GitHub ni archivo de release en su entrada, así que se instala a mano.</sys:String>
+    <sys:String x:Key="LOCQuiverStandaloneRunning">Cierra {0} antes de actualizarlo.</sys:String>
+    <sys:String x:Key="LOCQuiverStandaloneUninstallConfirm" xml:space="preserve">{0} no está en Quiver Launcher, así que lo desinstala Playnite: esta carpeta se envía a la papelera, con sus ajustes y partidas:&#x0a;{1}&#x0a;&#x0a;¿Seguir?</sys:String>
+    <sys:String x:Key="LOCQuiverStandaloneUninstallFailed">No se ha podido desinstalar {0}: {1}</sys:String>
+    <sys:String x:Key="LOCQuiverSettingsReadyTagHeader">Instalados solo con esta etiqueta de Quiver</sys:String>
+    <sys:String x:Key="LOCQuiverSettingsReadyTagHint">Una etiqueta que pones a tus apps en Quiver Launcher, como "funcionando". Si la escribes, solo las apps instaladas en Quiver que la lleven salen como instaladas (listas para jugar) en Playnite; las demás instaladas se añaden igual, pero como no instaladas, y pasan a instaladas cuando les pongas la etiqueta en Quiver y actualices la biblioteca. Déjala vacía para que cuente como instalada toda app instalada en Quiver.</sys:String>
+    <sys:String x:Key="LOCQuiverAwaitingReadyTag">{0} está instalado en Quiver Launcher, pero no lleva la etiqueta "{1}", así que en Playnite no sale como instalado. Cuando funcione, ponle esa etiqueta en Quiver y actualiza la biblioteca.</sys:String>
+    <!-- Avisos resumen (uno por tipo en vez de uno por app) -->
+    <sys:String x:Key="LOCQuiverSummaryNothingLeft">Ya no queda nada pendiente de este aviso.</sys:String>
+    <sys:String x:Key="LOCQuiverSummaryAndMore">{0} y {1} más</sys:String>
+    <sys:String x:Key="LOCQuiverSetupSummary">Quiver Launcher ha actualizado {0} apps cuyo juego hay que volver a preparar: {1}. Pulsa para elegir cuál preparar ahora (o usa el panel "Recomps: instaladores").</sys:String>
+    <sys:String x:Key="LOCQuiverSetupSummaryCaption">Volver a preparar tras una actualización</sys:String>
+    <sys:String x:Key="LOCQuiverSummarySetupInstaller">Descargada {0}: volver a pasar el instalador</sys:String>
+    <sys:String x:Key="LOCQuiverSummarySetupBuilder">Descargada {0}: volver a compilar el juego</sys:String>
+    <sys:String x:Key="LOCQuiverPortableSummary">{0} apps no se han hecho portables porque tienen datos fuera de su carpeta: {1}. Pulsa para abrir su carpeta de datos.</sys:String>
+    <sys:String x:Key="LOCQuiverPortableSummaryCaption">Apps sin hacer portables</sys:String>
+    <sys:String x:Key="LOCQuiverStandaloneSummary">Hay versiones nuevas en GitHub de {0} apps: {1}. Pulsa para elegir cuál instalar.</sys:String>
+    <sys:String x:Key="LOCQuiverStandaloneSummaryCaption">Versiones nuevas en GitHub</sys:String>
+    <sys:String x:Key="LOCQuiverSummaryStandalone">Nueva {0} (instalada: {1})</sys:String>
 </ResourceDictionary>

@@ -44,6 +44,12 @@ namespace QuiverLibrary.Core
 
         /// <summary>Quiver Launcher 4's artwork for the app (cover, background...); null when it has none.</summary>
         public QuiverV4LibraryArt LibraryArt { get; set; }
+
+        /// <summary>
+        /// Not one of Quiver's apps: an app of the executables database's <c>standalone</c> entries, in the apps folder but
+        /// unknown to Quiver, which this extension installs and updates itself (<see cref="Releases.StandaloneReleases"/>).
+        /// </summary>
+        public bool IsStandalone { get; set; }
     }
 
     [DataContract]
@@ -100,7 +106,15 @@ namespace QuiverLibrary.Core
     {
         public QuiverApp App { get; set; }
         public string InstallDirectory { get; set; }
+        /// <summary>Installed and ready to play: installed in Quiver and, when one is set, with its ready tag (<see cref="QuiverLibraryData.ReadyTag"/>).</summary>
         public bool IsInstalled { get; set; }
+
+        /// <summary>Installed in Quiver, whatever its tags: for waiting on Quiver to install or uninstall it.</summary>
+        public bool InstalledInQuiver { get; set; }
+
+        /// <summary>Installed in Quiver but without the ready tag, so not installed in Playnite.</summary>
+        public bool AwaitingReadyTag => InstalledInQuiver && !IsInstalled;
+
         public string Version { get; set; }
 
         // Quiver Launcher 4 only.

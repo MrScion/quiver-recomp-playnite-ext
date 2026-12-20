@@ -29,4 +29,9 @@
     <ProjectReference Include="..\QuiverLibrary.Core\QuiverLibrary.Core.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- ZipArchive, to build release zips for the standalone-app tests. -->
+    <Reference Include="System.IO.Compression" />
+  </ItemGroup>
+
 </Project>

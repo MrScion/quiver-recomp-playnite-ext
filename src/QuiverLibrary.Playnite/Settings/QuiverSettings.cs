@@ -23,6 +23,12 @@ namespace QuiverLibrary.Playnite.Settings
         public string GamesFolder { get; set; } = "";
 
         /// <summary>
+        /// A tag of the player's in Quiver (such as "working"): when set, only the apps installed in Quiver that have it
+        /// are installed in Playnite; the other installed ones are imported as not installed. Empty = every installed app.
+        /// </summary>
+        public string ReadyTag { get; set; } = "";
+
+        /// <summary>
         /// <c>QuiverFeature.Key</c>s the user unticked. Stored as the disabled ones so that a
         /// feature added in a later version is imported by default.
         /// </summary>
@@ -91,6 +97,12 @@ namespace QuiverLibrary.Playnite.Settings
 
         /// <summary>Download already announced with a notification, by app folder name, so each one is announced once.</summary>
         public Dictionary<string, string> SetupNotified { get; set; } = new Dictionary<string, string>();
+
+        /// <summary>
+        /// Apps outside Quiver (executables.json <c>standalone</c>): when their GitHub releases were last checked (ISO 8601,
+        /// UTC), by app folder name, so a library update asks GitHub at most every few hours.
+        /// </summary>
+        public Dictionary<string, string> StandaloneChecks { get; set; } = new Dictionary<string, string>();
 
         /// <summary>
         /// Display settings for every game whose <c>executables.json</c> entry says how to set them (<c>display</c>):

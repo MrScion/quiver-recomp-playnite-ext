@@ -41,6 +41,8 @@
     <Reference Include="PresentationFramework" />
     <Reference Include="WindowsBase" />
     <Reference Include="System.Xaml" />
+    <!-- FileSystem.DeleteDirectory to the Recycle Bin, for uninstalling the apps outside Quiver (framework assembly). -->
+    <Reference Include="Microsoft.VisualBasic" />
   </ItemGroup>
 
   <ItemGroup>

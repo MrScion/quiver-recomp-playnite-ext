@@ -85,8 +85,94 @@ namespace QuiverLibrary.Core
             }
         }
 
+        /// <summary>
+        /// The apps outside Quiver Launcher to list too (<see cref="Executables.ExecutableEntry.Standalone"/>): each one is
+        /// an app whose folder is <see cref="Executables.ExecutableEntry.FolderName"/> in <see cref="AppsFolder"/>, unless
+        /// Quiver has an app with that folder name.
+        /// </summary>
+        public IList<Executables.ExecutableEntry> StandaloneEntries { get; set; }
+
+        /// <summary>
+        /// When set, an app installed in Quiver only counts as installed (<see cref="QuiverAppState.IsInstalled"/>) if it
+        /// has this tag of the player's in Quiver (no case), such as "working"; the others are installed only in
+        /// <see cref="QuiverAppState.InstalledInQuiver"/>. Apps outside Quiver have no Quiver tags and are left alone.
+        /// </summary>
+        public string ReadyTag { get; set; }
+
+        /// <summary>The app's state, with <see cref="ReadyTag"/> applied.</summary>
+        public QuiverAppState GetState(QuiverApp app, string appsFolder)
+        {
+            var state = ReadState(app, appsFolder);
+            state.InstalledInQuiver = state.IsInstalled;
+            if (state.IsInstalled && !app.IsStandalone && !HasTag(app, ReadyTag))
+            {
+                state.IsInstalled = false;
+            }
+
+            return state;
+        }
+
+        /// <summary>True when <paramref name="tag"/> is blank (no filter) or the app has it.</summary>
+        public static bool HasTag(QuiverApp app, string tag)
+        {
+            return string.IsNullOrWhiteSpace(tag) ||
+                   app?.Tags?.Any(t => string.Equals(t?.Trim(), tag.Trim(), StringComparison.OrdinalIgnoreCase)) == true;
+        }
+
+        /// <summary>Quiver's apps (<see cref="LoadLibraryApps"/>) and then the apps outside Quiver (<see cref="StandaloneEntries"/>).</summary>
+        public List<QuiverApp> LoadApps()
+        {
+            var apps = LoadLibraryApps();
+            if (StandaloneEntries == null || StandaloneEntries.Count == 0)
+            {
+                return apps;
+            }
+
+            var folders = new HashSet<string>(apps.Select(a => a.FolderName), StringComparer.OrdinalIgnoreCase);
+            foreach (var entry in StandaloneEntries.Where(e => e != null && e.IsStandalone))
+            {
+                var folder = entry.FolderName.Trim();
+                if (!folders.Add(folder))
+                {
+                    continue;
+                }
+
+                apps.Add(new QuiverApp
+                {
+                    FolderName = folder,
+                    Name = NullIfBlank(entry.Name) ?? folder,
+                    Project = NullIfBlank(entry.Standalone.Project),
+                    Repository = NullIfBlank(entry.Repository),
+                    IsStandalone = true,
+                });
+            }
+
+            return apps;
+        }
+
+        /// <summary>
+        /// An app outside Quiver: installed when its folder is in the apps folder and has something in it; its version is
+        /// the release this extension installed there (<see cref="Releases.StandaloneReleases.ReadInstalled"/>).
+        /// </summary>
+        protected QuiverAppState StandaloneState(QuiverApp app, string appsFolder)
+        {
+            var dir = GetInstallDirectory(app, appsFolder);
+            var state = new QuiverAppState { App = app, InstallDirectory = dir };
+            try
+            {
+                state.IsInstalled = Directory.Exists(dir) && Directory.EnumerateFileSystemEntries(dir).Any();
+                state.Version = state.IsInstalled ? Releases.StandaloneReleases.ReadInstalled(dir)?.Tag : null;
+            }
+            catch
+            {
+                state.IsInstalled = false;
+            }
+
+            return state;
+        }
+
         /// <summary>Apps with a folder name, one per folder name (it is Quiver's unique key; names repeat).</summary>
-        public virtual List<QuiverApp> LoadApps()
+        protected virtual List<QuiverApp> LoadLibraryApps()
         {
             if (!HasAppsJson)
             {
@@ -113,8 +199,13 @@ namespace QuiverLibrary.Core
                 : Path.Combine(appsFolder, app.FolderName);
         }
 
-        public virtual QuiverAppState GetState(QuiverApp app, string appsFolder)
+        protected virtual QuiverAppState ReadState(QuiverApp app, string appsFolder)
         {
+            if (app.IsStandalone)
+            {
+                return StandaloneState(app, appsFolder);
+            }
+
             var dir = GetInstallDirectory(app, appsFolder);
             var state = new QuiverAppState { App = app, InstallDirectory = dir };
             try
@@ -156,7 +247,7 @@ namespace QuiverLibrary.Core
             return () =>
             {
                 var state = GetState(app, appsFolder);
-                var current = state.IsInstalled ? FolderFingerprint(state.InstallDirectory) : null;
+                var current = state.InstalledInQuiver ? FolderFingerprint(state.InstallDirectory) : null;
                 var settled = current != null && current == previous;
                 previous = current;
                 return settled;
