@@ -199,6 +199,14 @@ Achievements extension knows none of these games. What the extension does today
 
 ## Changelog
 
+**0.4.12**
+- New entry: Enter the Matrix Remastered (starts the game without its launcher; its launcher is another action).
+- The Legend of Zelda: Phantom Hourglass starts through Phantom Tracks, the app that replaced the standalone one, with
+  Spirit Tracks and the launcher as other actions. The first time, its launcher offers to import your ROM and saves.
+- GoldenEye 007: Reloaded: its new launcher is another action, and the game shows as "Setup pending" without its files.
+- Fixed "Setup" for Silent Hill: Book of Memories (the installer's name changed) and Tekken Tag Tournament 2 Ultimate
+  Edition (it opened the old launcher instead of Golden Fist Launcher).
+
 **0.4.11**
 - Ports with a `recomplauncher.json` that were set up with their own program (no `recompdata` folder, such as Pokémon
   Legends: Arceus) now find their game files and saves in their own folder, and saves listed only as folders to open

@@ -827,9 +827,14 @@
     {
       "name": "GoldenEye 007: Reloaded",
       "repository": "nikolaygorb/GoldenEye007ReloadedRecomp",
+      "play": { "file": "goldeneye007reloadedrecomp.exe" },
+      "others": [
+        { "name": "Launcher", "file": "goldeneye007reloadedrecomp_launcher.exe" }
+      ],
       "reviewed": true,
       "source": "User data: src/goldeneye007reloadedrecomp_app.h keeps ReXGlue's default user_data_root (src/ui/rex_app.cpp: Documents\\<app name>); settings in settings\\, logs in logs\\ next to the exe. Saves under the default profile folder B13EBABEBABEBABE, as in the other ReXGlue folders of a played install's Documents (ge, wet, burnout); cache\\ beside it. The game files go in assets\\ (Default.xex, DATA, nxeart).",
-      "userData": { "portable": "none", "appData": "%USERPROFILE%\\Documents\\goldeneye007reloadedrecomp", "saves": "B13EBABEBABEBABE" }
+      "userData": { "portable": "none", "appData": "%USERPROFILE%\\Documents\\goldeneye007reloadedrecomp", "saves": "B13EBABEBABEBABE" },
+      "setup": { "built": "assets\\Default.xex", "notes": "launcher\\launcher.toml (2.2): required_files = assets/Default.xex." }
     },
     {
       "name": "Parasite Eve II",
@@ -1310,13 +1315,13 @@
       "repository": "aphixe/SilentHill-BookOfMemories-PC",
       "play": { "file": "Silent Hill Book of Memories\\Silent Hill Book of Memories.exe", "arguments": "--play" },
       "others": [
-        { "name": "Setup", "file": "SilentHillBoM-PC-Setup-*.exe" }
+        { "name": "Setup", "file": "SilentHillBoM-PC-Setup*.exe" }
       ],
       "reviewed": true,
       "source": "releases/app/app.cpp (v0.2.0) and README: the setup builds the game into 'Silent Hill Book of Memories' next to itself (app.cpp:34, 574), a portable folder with the launcher 'Silent Hill Book of Memories.exe', Game\\, Saves\\ and Save Backups\\. --play goes straight into the game and waits for it (app.cpp:477, 927-937); the game itself (Game\\game_host.exe) needs Game\\launch.cfg. Alt+Enter = fullscreen. User data: Saves\\, Save Backups\\ and Game\\settings.ini.",
       "userData": { "portable": "builtin", "local": "Silent Hill Book of Memories", "saves": "Saves;Save Backups;Game\\settings.ini" },
       "achievements": { "kind": "none" },
-      "setup": { "kind": "builder", "install": { "file": "SilentHillBoM-PC-Setup-*.exe", "arguments": "--install --target \"{AppDir}\\Silent Hill Book of Memories\" --firmware \"{Firmware}\" --game \"{Image}\" --no-shortcut" }, "notes": "app.cpp:468-498: --install --target DIR --firmware FILE|Vita3K folder --game DIR [--no-shortcut] (exit 0 ok, 1 fail, 2 bad input); also --root, --export ZIP, --import ZIP|DIR. {Firmware} is PSP2UPDAT.PUP/PSVUPDAT.PUP or a Vita3K folder. An update runs a newer setup on the same folder with the firmware and game again (keeps saves and settings)." }
+      "setup": { "kind": "builder", "install": { "file": "SilentHillBoM-PC-Setup*.exe", "arguments": "--install --target \"{AppDir}\\Silent Hill Book of Memories\" --firmware \"{Firmware}\" --game \"{Image}\" --no-shortcut" }, "notes": "app.cpp:468-498: --install --target DIR --firmware FILE|Vita3K folder --game DIR [--no-shortcut] (exit 0 ok, 1 fail, 2 bad input); also --root, --export ZIP, --import ZIP|DIR. {Firmware} is PSP2UPDAT.PUP/PSVUPDAT.PUP or a Vita3K folder. An update runs a newer setup on the same folder with the firmware and game again (keeps saves and settings)." }
     },
     {
       "name": "Ratchet & Clank (OpenRAC)",
@@ -1336,10 +1341,10 @@
       "repository": "Petexy/Tekken-Tag-2-Ultimate-Edition",
       "play": { "file": "TTT2 Ultimate.exe", "searchSubfolders": true },
       "others": [
-        { "name": "Setup", "file": "Ultimate_Launcher-x86_64.exe" }
+        { "name": "Setup", "file": "Golden_Fist_Launcher-x86_64.exe" }
       ],
       "reviewed": true,
-      "source": "README (Windows launcher) and launcher/windows/backend.py:84-110, window.py:291 (v0.6.2): Ultimate_Launcher-x86_64.exe unpacks into %LOCALAPPDATA%\\TTT2Ultimate\\launcher and builds the game from the EU Wii U dump (version 16 only) into the chosen folder, or <chosen>\\TTT2 Ultimate when it isn't empty (runtime/src/install.cpp:305-322); the game is 'TTT2 Ultimate.exe' with no arguments, started from its folder. The environment the launcher sets equals the defaults and the exe reads .ttt2-userdata next to it, so it should run on its own (not verified). Seen on the other PC (2026-11-14): install folder <app>\\game, the Wii U build failed (wrong version), and game\\Tekken Tag Tournament 2 holds the Xbox 360 TTT2 port. Seen again (2026-11-17): built from the EU v16 dump into <app>\\game\\TTT2 Ultimate (the Xbox 360 port is gone from game\\) and played; %LOCALAPPDATA%\\TTT2Ultimate\\installed names that folder, so the exe runs with no arguments. Display: %LOCALAPPDATA%\\TTT2Ultimate\\config\\display.ini (fullscreen = yes, resolution = auto) or TTT2_FULLSCREEN / TTT2_SCALE environment variables, which win (runtime/src/host/display_settings.cpp). Practice mode resets positions with 3 + Select. User data: runtime/src/main.cpp:95-101: %LOCALAPPDATA%\\TTT2Ultimate\\save (TTT2_SAVE_DIR), characters\\, logs\\.",
+      "source": "The launcher is Golden_Fist_Launcher-x86_64.exe since the project was renamed Golden Fist Launcher (README; seen in v0.10.2, 2026-12-22; an old Ultimate_Launcher-x86_64.exe may stay beside it). README (Windows launcher) and launcher/windows/backend.py:84-110, window.py:291 (v0.6.2): Ultimate_Launcher-x86_64.exe unpacks into %LOCALAPPDATA%\\TTT2Ultimate\\launcher and builds the game from the EU Wii U dump (version 16 only) into the chosen folder, or <chosen>\\TTT2 Ultimate when it isn't empty (runtime/src/install.cpp:305-322); the game is 'TTT2 Ultimate.exe' with no arguments, started from its folder. The environment the launcher sets equals the defaults and the exe reads .ttt2-userdata next to it, so it should run on its own (not verified). Seen on the other PC (2026-11-14): install folder <app>\\game, the Wii U build failed (wrong version), and game\\Tekken Tag Tournament 2 holds the Xbox 360 TTT2 port. Seen again (2026-11-17): built from the EU v16 dump into <app>\\game\\TTT2 Ultimate (the Xbox 360 port is gone from game\\) and played; %LOCALAPPDATA%\\TTT2Ultimate\\installed names that folder, so the exe runs with no arguments. Display: %LOCALAPPDATA%\\TTT2Ultimate\\config\\display.ini (fullscreen = yes, resolution = auto) or TTT2_FULLSCREEN / TTT2_SCALE environment variables, which win (runtime/src/host/display_settings.cpp). Practice mode resets positions with 3 + Select. User data: runtime/src/main.cpp:95-101: %LOCALAPPDATA%\\TTT2Ultimate\\save (TTT2_SAVE_DIR), characters\\, logs\\.",
       "userData": { "portable": "none", "appData": "%LOCALAPPDATA%\\TTT2Ultimate", "saves": "save;characters" },
       "achievements": { "kind": "none" },
       "setup": { "kind": "installer", "installMarker": ".ttt2-install", "notes": "backend.py installer_command: after a launcher update, its Update rebuilds with ttt2-ultimate.exe --update <folder>." }
@@ -1818,6 +1823,52 @@
       "source": "README.md (OpenGP 1.1.2): 'OpenGP builds the games on your PC'; RecompLauncher (its recomplauncher.json) starts GP 2 as opengp-mkgp2.exe --iso <disc>, and 'GP 1 is played from OpenGP's own launcher, in the same folder' (OpenGP.exe). Without --iso the game takes the disc image it was installed from, which the installer writes to user\\images.toml (GGPE01/GGPE02). Seen in the player's install (2026-12-20): both games built (opengp-mkgp1.exe, opengp-mkgp2.exe), images in the app's ISO\\ folder; the disc images must stay where images.toml says. That opengp-mkgp1.exe starts GP 1 straight away like GP 2 is NOT VERIFIED. As in arcades, a coin is needed (key 5 or Back) unless free play is set in its menu. User data: recomplauncher.json saves: user\\tribackup_*.bin, user\\cards, user\\settings.toml, user\\controls.toml (this entry replaces it).",
       "userData": {"portable": "builtin", "local": "user", "saves": "tribackup_*.bin;cards;settings.toml;controls.toml"},
       "achievements": {"kind": "none"}
+    },
+    {
+      "name": "Enter the Matrix",
+      "folderName": "EnterTheMatrix-EnterTheMatrixRemastered",
+      "repository": "TheRealAfsan/Enter-the-Matrix-Remastered",
+      "play": { "file": "EnterTheMatrix.exe", "arguments": "--no-launcher" },
+      "others": [
+        { "name": "Launcher", "file": "EnterTheMatrix.exe" }
+      ],
+      "display": {
+        "configFile": "settings.toml", "fullscreenConfig": "display_mode = \"borderless\"",
+        "notes": "settings.toml (v1.0.3): display_mode = fullscreen | borderless | windowed; borderless fills the screen. The resolution is width and height plus render_percent, not a scale of a native height, so it is left to the launcher."
+      },
+      "reviewed": true,
+      "source": "recomplauncher.json, README and source (v1.0.3): EnterTheMatrix.exe opens the launcher, where the player picks the Xbox disc image (USA, Rev 1) and prepares it once; --no-launcher (launcher.cpp) goes straight into the game, and F1 opens the launcher over it. The image must stay where game_path.txt says. User data: hdd\\ (recomplauncher.json saves), settings.toml. Achievements: achievements.cpp writes achievements.json beside the program.",
+      "userData": { "portable": "builtin", "local": "", "saves": "hdd;settings.toml;achievements.json" },
+      "achievements": { "kind": "custom", "file": "achievements.json" },
+      "setup": { "kind": "builder", "built": "EnterTheMatrix_built.txt", "notes": "The launcher's LOAD GAME FILE checks the disc and compiles the game's code to EnterTheMatrix.dll (about a minute); game_code.cpp writes EnterTheMatrix_built.txt after it." }
+    },
+    {
+      "name": "The Legend of Zelda: Phantom Hourglass",
+      "folderName": "TheLegendOfZeldaPhantomHourglass-PhantomHourglassRecomp",
+      "repository": "dguillot-gh/phantom-tracks",
+      "play": { "file": "PhantomTracks.exe", "arguments": "--game ph --start" },
+      "others": [
+        { "name": "Spirit Tracks", "file": "PhantomTracks.exe", "arguments": "--game st --start" },
+        { "name": "Launcher", "file": "PhantomTracks.exe" }
+      ],
+      "reviewed": true,
+      "source": "README and suite/README.md (suite-v0.1.2): PhantomTracks.exe runs both DS Zelda games and replaces the retired PhantomHourglass.exe, which an update leaves in the folder. --game ph|st --start starts the game at its title screen; engine/launcher/pc_suite_main.cpp: it builds it first when an update needs it, waits for it, and opens the launcher on that game when no ROM is installed (there 'Import existing' copies the ROM, saves and settings of the retired app from %APPDATA%\\PH-Recomp\\PhantomHourglass or %APPDATA%\\ST-Recomp\\SpiritTracks). User data: data\\ beside the program with portable.txt, else %APPDATA%\\PhantomTracks; saves and states in games\\ph and games\\st. The folder is PhantomHourglassRecomp when installed before the project was renamed, else PhantomTracks.",
+      "userData": { "portable": "portable.txt", "appData": "%APPDATA%\\PhantomTracks", "local": "data", "saves": "games\\ph\\saves;games\\ph\\states;games\\ph\\settings.ini;games\\st\\saves;games\\st\\states;games\\st\\settings.ini;shared.ini" },
+      "achievements": { "kind": "none" }
+    },
+    {
+      "name": "The Legend of Zelda: Phantom Hourglass",
+      "folderName": "TheLegendOfZeldaPhantomHourglass-PhantomTracks",
+      "repository": "dguillot-gh/phantom-tracks",
+      "play": { "file": "PhantomTracks.exe", "arguments": "--game ph --start" },
+      "others": [
+        { "name": "Spirit Tracks", "file": "PhantomTracks.exe", "arguments": "--game st --start" },
+        { "name": "Launcher", "file": "PhantomTracks.exe" }
+      ],
+      "reviewed": true,
+      "source": "README and suite/README.md (suite-v0.1.2): PhantomTracks.exe runs both DS Zelda games and replaces the retired PhantomHourglass.exe, which an update leaves in the folder. --game ph|st --start starts the game at its title screen; engine/launcher/pc_suite_main.cpp: it builds it first when an update needs it, waits for it, and opens the launcher on that game when no ROM is installed (there 'Import existing' copies the ROM, saves and settings of the retired app from %APPDATA%\\PH-Recomp\\PhantomHourglass or %APPDATA%\\ST-Recomp\\SpiritTracks). User data: data\\ beside the program with portable.txt, else %APPDATA%\\PhantomTracks; saves and states in games\\ph and games\\st. The folder is PhantomHourglassRecomp when installed before the project was renamed, else PhantomTracks.",
+      "userData": { "portable": "portable.txt", "appData": "%APPDATA%\\PhantomTracks", "local": "data", "saves": "games\\ph\\saves;games\\ph\\states;games\\ph\\settings.ini;games\\st\\saves;games\\st\\states;games\\st\\settings.ini;shared.ini" },
+      "achievements": { "kind": "none" }
     }
   ]
 }
