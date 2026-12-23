@@ -402,10 +402,8 @@ namespace QuiverLibrary.Playnite
             var data = GetData();
             var allStates = data.GetStates();
             var names = QuiverGameNaming.BuildNames(allStates.Select(s => s.App));
-            var existing = PlayniteApi.Database.Games
-                .Where(g => g.PluginId == Id && !string.IsNullOrEmpty(g.GameId))
-                .GroupBy(g => g.GameId, StringComparer.OrdinalIgnoreCase)
-                .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
+            var copies = new List<Game>();
+            var existing = OurGames(copies);
             var disabledFeatures = DisabledFeatures();
             var executables = LoadExecutables(allStates);
             var settings = LoadSettings();
@@ -425,6 +423,9 @@ namespace QuiverLibrary.Playnite
                     : data.IsV4 ? state.LastPlayed : QuiverLastPlayed.Read(state.InstallDirectory, plan?.Play?.Path);
                 if (existing.TryGetValue(state.App.FolderName, out var game))
                 {
+                    // Playnite compares ids with case: with the folder's new case it would add the game again.
+                    metadata.GameId = game.GameId;
+
                     // Playnite never changes the actions of a game it already has on re-import, nor its
                     // last activity unless the library also reports play time (GameDatabase.ImportGames).
                     var changed = otherActions != null && SyncOtherActions(game, otherActions);
@@ -469,7 +470,7 @@ namespace QuiverLibrary.Playnite
             // Games whose app is no longer anywhere in Quiver's library (removed, its entry deleted...): Playnite only
             // updates the games a library returns, so they would stay installed.
             var known = new HashSet<string>(allStates.Select(s => s.App.FolderName), StringComparer.OrdinalIgnoreCase);
-            foreach (var game in MarkGoneAppsUninstalled(existing.Values, known))
+            foreach (var game in MarkGoneAppsUninstalled(existing.Values, known).Concat(MarkCopiesUninstalled(copies)))
             {
                 updated.Add(game);
             }
@@ -524,6 +525,32 @@ namespace QuiverLibrary.Playnite
             }
 
             return gone;
+        }
+
+        /// <summary>
+        /// This library's games by id, no case (<see cref="QuiverGameDuplicates"/>); the other games of the same app are
+        /// added to <paramref name="copies"/>.
+        /// </summary>
+        private Dictionary<string, Game> OurGames(List<Game> copies)
+        {
+            var groups = QuiverGameDuplicates.Group(PlayniteApi.Database.Games.Where(g => g.PluginId == Id), g => g.GameId, g => g.Hidden);
+            copies?.AddRange(groups.Values.SelectMany(g => g.Skip(1)));
+            return groups.ToDictionary(g => g.Key, g => g.Value[0], StringComparer.OrdinalIgnoreCase);
+        }
+
+        /// <summary>The installed games among <paramref name="copies"/> (<see cref="OurGames"/>), set to not installed; the caller saves them.</summary>
+        private static List<Game> MarkCopiesUninstalled(IEnumerable<Game> copies)
+        {
+            var changed = new List<Game>();
+            foreach (var game in copies.Where(g => g.IsInstalled && !g.IsInstalling && !g.IsUninstalling && !g.IsRunning && !g.IsLaunching))
+            {
+                game.IsInstalled = false;
+                game.InstallDirectory = null;
+                changed.Add(game);
+                Logger.Info($"{game.Name} ({game.GameId}) is a second copy of a game: marked not installed.");
+            }
+
+            return changed;
         }
 
         /// <summary>
@@ -1442,7 +1469,7 @@ namespace QuiverLibrary.Playnite
             {
                 PlayniteApi.MainView.UIDispatcher.Invoke(() =>
                 {
-                    var game = PlayniteApi.Database.Games.FirstOrDefault(g => g.PluginId == Id && string.Equals(g.GameId, folderName, StringComparison.OrdinalIgnoreCase));
+                    OurGames(null).TryGetValue(folderName, out var game);
                     if (game != null && game.IsInstalling != installing)
                     {
                         game.IsInstalling = installing;
@@ -1564,10 +1591,7 @@ namespace QuiverLibrary.Playnite
         {
             try
             {
-                var games = PlayniteApi.Database.Games
-                    .Where(g => g.PluginId == Id && !string.IsNullOrEmpty(g.GameId))
-                    .GroupBy(g => g.GameId, StringComparer.OrdinalIgnoreCase)
-                    .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
+                var games = OurGames(null);
                 var executables = LoadExecutables();
                 var settings = LoadSettings();
                 var apps = GetData().GetStates()
@@ -2413,8 +2437,7 @@ namespace QuiverLibrary.Playnite
             var folderName = state.App.FolderName;
             try
             {
-                var existing = PlayniteApi.Database.Games.FirstOrDefault(g =>
-                    g.PluginId == Id && string.Equals(g.GameId, folderName, StringComparison.OrdinalIgnoreCase));
+                OurGames(null).TryGetValue(folderName, out var existing);
                 if (existing != null)
                 {
                     existing.IsInstalled = state.IsInstalled;
@@ -2480,7 +2503,9 @@ namespace QuiverLibrary.Playnite
 
             using (PlayniteApi.Database.BufferedUpdate())
             {
-                foreach (var game in PlayniteApi.Database.Games.Where(g => g.PluginId == Id).ToList())
+                var copies = new List<Game>();
+                var ours = OurGames(copies);
+                foreach (var game in ours.Values)
                 {
                     if (game.IsInstalling || game.IsUninstalling || game.IsRunning || game.IsLaunching)
                     {
@@ -2514,8 +2539,7 @@ namespace QuiverLibrary.Playnite
                     changed++;
                 }
 
-                var ours = PlayniteApi.Database.Games.Where(g => g.PluginId == Id && !string.IsNullOrEmpty(g.GameId)).ToList();
-                foreach (var game in MarkGoneAppsUninstalled(ours, apps.Keys.ToList()))
+                foreach (var game in MarkGoneAppsUninstalled(ours.Values, apps.Keys.ToList()).Concat(MarkCopiesUninstalled(copies)))
                 {
                     PlayniteApi.Database.Games.Update(game);
                     changed++;

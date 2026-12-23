@@ -199,6 +199,10 @@ Achievements extension knows none of these games. What the extension does today
 
 ## Changelog
 
+**0.4.13**
+- Fixed a game that was in Playnite twice when its folder's name in Quiver changed only in upper or lower case: one of
+  the two stayed installed. The hidden one (or the second) is now marked not installed, and no new copy is added.
+
 **0.4.12**
 - New entry: Enter the Matrix Remastered (starts the game without its launcher; its launcher is another action).
 - The Legend of Zelda: Phantom Hourglass starts through Phantom Tracks, the app that replaced the standalone one, with
