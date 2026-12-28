@@ -109,7 +109,10 @@ namespace QuiverLibrary.Playnite
             }
 
             // The apps outside Quiver (executables.json "standalone"), listed with Quiver's own.
-            data.StandaloneEntries = LoadExecutables().StandaloneEntries();
+            var executables = LoadExecutables();
+            data.StandaloneEntries = executables.StandaloneEntries();
+            // Launchers with games that start without them ("games"): the games are listed in their place.
+            data.GamesOf = executables.FindGames;
             data.ReadyTag = LoadSettings().ReadyTag;
             return data;
         }
@@ -1816,7 +1819,9 @@ namespace QuiverLibrary.Playnite
         {
             if (args.Game.PluginId == Id)
             {
-                yield return IsStandaloneGame(args.Game)
+                yield return QuiverApp.LauncherOf(args.Game.GameId) != null
+                    ? (InstallController)new LauncherGameInstallController(args.Game, this)
+                    : IsStandaloneGame(args.Game)
                     ? (InstallController)new StandaloneInstallController(args.Game, this)
                     : new QuiverInstallController(args.Game, this);
             }
@@ -1826,7 +1831,9 @@ namespace QuiverLibrary.Playnite
         {
             if (args.Game.PluginId == Id)
             {
-                yield return IsStandaloneGame(args.Game)
+                yield return QuiverApp.LauncherOf(args.Game.GameId) != null
+                    ? (UninstallController)new LauncherGameUninstallController(args.Game, this)
+                    : IsStandaloneGame(args.Game)
                     ? (UninstallController)new StandaloneUninstallController(args.Game, this)
                     : new QuiverUninstallController(args.Game, this);
             }
@@ -1859,7 +1866,7 @@ namespace QuiverLibrary.Playnite
                 {
                     problem = string.Format(Loc("LOCQuiverPlayNotInstalled"), game.Name);
                 }
-                else if (install.IsV4 && LoadSettings().PlayThroughQuiver && !string.IsNullOrWhiteSpace(state.App.Id))
+                else if (install.IsV4 && LoadSettings().PlayThroughQuiver && state.App.GameKey == null && !string.IsNullOrWhiteSpace(state.App.Id))
                 {
                     // Quiver's helper syncs the saves, starts the game and waits for it (shortcut_play.rs), so
                     // Playnite follows the helper's process tree as it does a game's.
@@ -2303,6 +2310,11 @@ namespace QuiverLibrary.Playnite
                 Description = Loc("LOCQuiverMenuOpenQuiver"),
                 Action = a => Client.Open(),
             };
+            foreach (var item in LauncherMenuItems())
+            {
+                yield return item;
+            }
+
             yield return new MainMenuItem
             {
                 MenuSection = MenuSection,
@@ -2340,6 +2352,7 @@ namespace QuiverLibrary.Playnite
                 try
                 {
                     var data = GetData();
+                    data.GamesOf = null; // Quiver updates apps: a launcher, not its games.
                     var updated = 0;
                     result = QuiverUpdateAll.Run(data,
                         // Quiver's --update stops for good after the first app it updates (QuiverUpdateWatch): each run is
@@ -2431,7 +2444,7 @@ namespace QuiverLibrary.Playnite
                 var states = GetData().GetStates();
                 var names = QuiverGameNaming.BuildNames(states.Select(s => s.App));
                 options = states
-                    .Where(s => !s.InstalledInQuiver && !s.App.IsStandalone) // apps outside Quiver aren't in Quiver's library
+                    .Where(s => !s.InstalledInQuiver && !s.App.IsStandalone && s.App.GameKey == null) // apps outside Quiver aren't in Quiver's library
                     .Select(s => new QuiverAppOption(s, names[s.App.FolderName]))
                     .OrderBy(o => o.DisplayName, StringComparer.CurrentCultureIgnoreCase)
                     .ToList();

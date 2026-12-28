@@ -140,6 +140,7 @@ namespace QuiverLibrary.Core
                     Tags = item.Overrides?.Tags ?? (catalogTags != null && catalogTags.Count > 0 ? catalogTags : old?.Tags),
                     Mods = old?.Mods,
                     LibraryArt = entry?.LibraryArt ?? item.Art?.LibraryArt,
+                    CatalogGameCovers = Covers(entry?.Games),
                 });
             }
 
@@ -359,6 +360,13 @@ namespace QuiverLibrary.Core
             {
                 return null;
             }
+        }
+
+        private static Dictionary<string, string> Covers(IEnumerable<QuiverV4CatalogGame> games)
+        {
+            return games?.Where(g => !string.IsNullOrWhiteSpace(g?.Slug) && !string.IsNullOrWhiteSpace(g.Art))
+                .GroupBy(g => g.Slug, StringComparer.OrdinalIgnoreCase)
+                .ToDictionary(g => g.Key, g => g.First().Art, StringComparer.OrdinalIgnoreCase);
         }
 
         private static string NormalizeRepository(string repository)

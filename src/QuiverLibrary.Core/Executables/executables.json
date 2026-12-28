@@ -1905,6 +1905,48 @@
       "reviewed": true,
       "source": "User data: user\\native-save, seen in an install (2026-12-28).",
       "userData": { "portable": "builtin", "local": "user", "saves": "native-save" }
+    },
+    {
+      "name": "OpenGOAL Launcher",
+      "folderName": "OpenGOALLauncher-OpenGOALLauncher",
+      "play": { "file": "OpenGOAL-Launcher.exe" },
+      "games": [
+        {
+          "key": "jak1",
+          "name": "Jak and Daxter: The Precursor Legacy",
+          "catalogGame": "jak-and-daxter-the-precursor-legacy",
+          "play": { "file": "games\\active\\bin\\gk.exe", "arguments": "-v --proj-path \"{AppDir}\\games\\active\\jak1\\data\" --game jak1 -- -boot -fakeiso", "hideConsole": true },
+          "others": [
+            { "name": "OpenGOAL Launcher", "file": "OpenGOAL-Launcher.exe" }
+          ],
+          "userData": { "portable": "none", "appData": "%APPDATA%\\OpenGOAL\\jak1", "saves": "saves;settings" },
+          "setup": { "built": "games\\active\\bin\\gk.exe;games\\active\\jak1\\data\\out\\jak1\\iso\\GAME.CGO" }
+        },
+        {
+          "key": "jak2",
+          "name": "Jak II",
+          "catalogGame": "jak-ii",
+          "play": { "file": "games\\active\\bin\\gk.exe", "arguments": "-v --proj-path \"{AppDir}\\games\\active\\jak2\\data\" --game jak2 -- -boot -fakeiso", "hideConsole": true },
+          "others": [
+            { "name": "OpenGOAL Launcher", "file": "OpenGOAL-Launcher.exe" }
+          ],
+          "userData": { "portable": "none", "appData": "%APPDATA%\\OpenGOAL\\jak2", "saves": "saves;settings" },
+          "setup": { "built": "games\\active\\bin\\gk.exe;games\\active\\jak2\\data\\out\\jak2\\iso\\GAME.CGO" }
+        },
+        {
+          "key": "jak3",
+          "name": "Jak 3",
+          "catalogGame": "jak-3",
+          "play": { "file": "games\\active\\bin\\gk.exe", "arguments": "-v --proj-path \"{AppDir}\\games\\active\\jak3\\data\" --game jak3 -- -boot -fakeiso", "hideConsole": true },
+          "others": [
+            { "name": "OpenGOAL Launcher", "file": "OpenGOAL-Launcher.exe" }
+          ],
+          "userData": { "portable": "none", "appData": "%APPDATA%\\OpenGOAL\\jak3", "saves": "saves;settings" },
+          "setup": { "built": "games\\active\\bin\\gk.exe;games\\active\\jak3\\data\\out\\jak3\\iso\\GAME.CGO" }
+        }
+      ],
+      "reviewed": true,
+      "source": "open-goal/launcher, src-tauri/src/commands/binaries.rs (generate_launch_game_string, launch_game) and config.rs (get_exec_location): it starts active\\bin\\gk.exe in its installation folder with these arguments, from that folder and without a console window. Seen in an install (launcher 2.13.1, OpenGOAL v0.4.3, 2026-12-28). Only games installed with the launcher's installation folder set to games\\ in its own folder are found: it can be any folder, kept in %APPDATA%\\OpenGOAL-Launcher\\settings.json. After a new OpenGOAL version the launcher has to compile the games again."
     }
   ]
 }

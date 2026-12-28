@@ -187,6 +187,21 @@ namespace QuiverLibrary.Core
 
         [DataMember(Name = "launcher")]
         public QuiverV4InstallSettings Launcher { get; set; }
+
+        /// <summary>The games the app is for (a launcher or collection has several).</summary>
+        [DataMember(Name = "games")]
+        public List<QuiverV4CatalogGame> Games { get; set; }
+    }
+
+    [DataContract]
+    public class QuiverV4CatalogGame
+    {
+        [DataMember(Name = "slug")]
+        public string Slug { get; set; }
+
+        /// <summary>Its cover (vertical capsule).</summary>
+        [DataMember(Name = "art")]
+        public string Art { get; set; }
     }
 
     [DataContract]

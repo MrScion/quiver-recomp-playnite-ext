@@ -82,6 +82,49 @@ namespace QuiverLibrary.Core.Executables
         [DataMember(Name = "standalone", Order = 13, EmitDefaultValue = false)]
         public StandaloneInfo Standalone { get; set; }
 
+        /// <summary>
+        /// The games of a launcher that sets up several, when each can be started without it: every one that is set up
+        /// (its <see cref="SetupInfo.Built"/>, inside the app folder) is a game of its own in Playnite, instead of the
+        /// launcher (<see cref="QuiverLibraryData.GamesOf"/>). They have the fields of an app's entry, and <see cref="Key"/>;
+        /// folder name and repository are the launcher's. With none set up there, the launcher is imported as usual.
+        /// </summary>
+        [DataMember(Name = "games", Order = 14, EmitDefaultValue = false)]
+        public List<ExecutableEntry> Games { get; set; }
+
+        /// <summary>An item of <see cref="Games"/>: what tells it apart in the launcher; part of its id in Playnite, so never changed.</summary>
+        [DataMember(Name = "key", Order = 15, EmitDefaultValue = false)]
+        public string Key { get; set; }
+
+        /// <summary>An item of <see cref="Games"/>: its slug among the games of the app's catalog page, for its cover.</summary>
+        [DataMember(Name = "catalogGame", Order = 16, EmitDefaultValue = false)]
+        public string CatalogGame { get; set; }
+
+        /// <summary>
+        /// <see cref="Games"/> as entries that can be matched to an app: with the launcher's folder name, repository and
+        /// reviewed mark. Only items with a key, a name, a play program and a <see cref="SetupInfo.Built"/>.
+        /// </summary>
+        public List<ExecutableEntry> GameEntries()
+        {
+            var entries = new List<ExecutableEntry>();
+            foreach (var game in Games ?? new List<ExecutableEntry>())
+            {
+                if (string.IsNullOrWhiteSpace(game?.Key) || string.IsNullOrWhiteSpace(game.Name) || game.Play == null ||
+                    string.IsNullOrWhiteSpace(game.Setup?.Built))
+                {
+                    continue;
+                }
+
+                var entry = (ExecutableEntry)game.MemberwiseClone();
+                entry.FolderName = FolderName;
+                entry.Repository = Repository;
+                entry.Reviewed = Reviewed;
+                entry.Games = null;
+                entries.Add(entry);
+            }
+
+            return entries;
+        }
+
         public bool HasLaunchInfo => Play != null || (Others != null && Others.Count > 0);
 
         public bool IsStandalone => Standalone != null && !string.IsNullOrWhiteSpace(FolderName);

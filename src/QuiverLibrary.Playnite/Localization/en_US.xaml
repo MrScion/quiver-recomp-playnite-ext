@@ -183,6 +183,11 @@
     <sys:String x:Key="LOCQuiverWaitTimedOut">Quiver Launcher took too long; if it finishes later, use "Refresh install status".</sys:String>
     <sys:String x:Key="LOCQuiverWaitCancelled">cancelled.</sys:String>
     <sys:String x:Key="LOCQuiverUpdateAllInQuiver">Quiver Launcher 4 updates its apps itself (Auto Update, or update them in its window), so it has been opened. When it is done, use "Refresh install status".</sys:String>
+    <!-- Launchers whose games are imported on their own (executables.json "games") -->
+    <sys:String x:Key="LOCQuiverMenuOpenLauncher">Open {0}</sys:String>
+    <sys:String x:Key="LOCQuiverLauncherGameInstall">{1} has been opened: install {0} there. Playnite marks it as installed when it is ready.</sys:String>
+    <sys:String x:Key="LOCQuiverLauncherGameUninstall">Uninstall {0} in {1}, which has been opened. Waiting for it to finish...</sys:String>
+    <sys:String x:Key="LOCQuiverLauncherGameNoLauncher">{0} is set up with {1}, which is not installed: install it in Quiver Launcher first.</sys:String>
     <!-- Apps outside Quiver Launcher (executables.json "standalone") -->
     <sys:String x:Key="LOCQuiverMenuStandaloneUpdate">Check GitHub for a new version...</sys:String>
     <sys:String x:Key="LOCQuiverStandaloneInstallActionName">Install from GitHub</sys:String>

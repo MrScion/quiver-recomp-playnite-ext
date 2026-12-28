@@ -68,9 +68,14 @@ namespace QuiverLibrary.Core.Executables
                 return false;
             }
 
-            // Several with ";" (recomplauncher.json's prepare.done): all of them have to be there.
-            return setup.Built.Split(';').Select(b => b.Trim()).Where(b => b.Length > 0)
-                .Any(built => FindFile(dir, built) == null && !DirectoryExists(dir, built));
+            return !IsBuilt(dir, setup.Built);
+        }
+
+        /// <summary>Whether <see cref="SetupInfo.Built"/> is there. Several with ";" (recomplauncher.json's prepare.done): all of them have to be.</summary>
+        public static bool IsBuilt(string dir, string built)
+        {
+            return (built ?? string.Empty).Split(';').Select(b => b.Trim()).Where(b => b.Length > 0)
+                .All(b => FindFile(dir, b) != null || DirectoryExists(dir, b));
         }
 
         private static bool DirectoryExists(string dir, string relative)
@@ -178,7 +183,8 @@ namespace QuiverLibrary.Core.Executables
         private static ExecutablePlan PlanFromDatabase(string dir, ExecutableEntry entry, IList<string> quiverPrograms)
         {
             var plan = new ExecutablePlan();
-            if (File.Exists(Path.Combine(dir, QuiverLibraryData.WindowsInstallerReceiptFileName)))
+            // (a game of a launcher isn't the launcher's linked program)
+            if (string.IsNullOrWhiteSpace(entry?.Key) && File.Exists(Path.Combine(dir, QuiverLibraryData.WindowsInstallerReceiptFileName)))
             {
                 plan.Play = Target(null, QuiverLibraryData.ResolveExecutable(dir, quiverPrograms), null);
                 return plan;
@@ -188,7 +194,7 @@ namespace QuiverLibrary.Core.Executables
             {
                 plan.Play = entry.Play == null ? null : Target(dir, null, FindFile(dir, entry.Play), entry.Play);
                 plan.PlayMissing = entry.Play != null && plan.Play == null;
-                if (plan.Play == null && entry.Play?.SearchSubfolders != true)
+                if (plan.Play == null && entry.Play?.SearchSubfolders != true && string.IsNullOrWhiteSpace(entry.Key))
                 {
                     plan.Play = Target(null, QuiverLibraryData.ResolveExecutable(dir, quiverPrograms), null);
                 }

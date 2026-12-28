@@ -213,6 +213,17 @@ Achievements extension knows none of these games. What the extension does today
 
 ## Changelog
 
+**0.4.18**
+- OpenGOAL: Jak and Daxter: The Precursor Legacy, Jak II and Jak 3 are now three games in Playnite, each with its own
+  cover, play time and saves, and Play starts them without OpenGOAL Launcher. Only the ones set up in the launcher are
+  imported. The launcher becomes a tool: it is in the extension's menu and among the other actions of each game, and
+  it is still where the games are installed, updated and uninstalled. The launcher's own entry in Playnite is marked
+  not installed. Needs the launcher's installation folder to be `games` in its own folder in Quiver's Apps folder;
+  with any other, the launcher is imported as before.
+- Executables database: `games` splits a launcher into its games, each with a `key`, a `name` and an app's fields
+  (`play`, `others`, `userData`...), and `setup.built` to tell whether it is set up. `catalogGame` is its slug in
+  Quiver's catalog, for the cover.
+
 **0.4.17**
 - Save folders of six more games, for **Open saves folder** and the Ludusavi backups: Mario Kart DS, Super Mario World,
   Heavenly Sword, Paper Mario: Color Splash, Capcom Fighting Jam and Metroid: Samus Returns.

@@ -57,7 +57,7 @@ namespace QuiverLibrary.Core.Executables
         /// </summary>
         public ExecutableEntry Find(QuiverApp app)
         {
-            return Match(local.Where(e => e.Reviewed && e.HasLaunchInfo), app) ?? Match(bundled.Where(e => e.HasLaunchInfo), app) ??
+            return Match(Reviewed(app).Where(e => e.HasLaunchInfo), app) ?? Match(Bundled(app).Where(e => e.HasLaunchInfo), app) ??
                    (HasEntry(app) ? null : FromRecompLauncher(app));
         }
 
@@ -88,23 +88,29 @@ namespace QuiverLibrary.Core.Executables
                 : StandaloneEntries().FirstOrDefault(e => string.Equals(e.FolderName.Trim(), folderName.Trim(), StringComparison.OrdinalIgnoreCase));
         }
 
+        /// <summary>The games an app is split into (<see cref="ExecutableEntry.Games"/>), from the entry that decides its programs; empty for most apps.</summary>
+        public List<ExecutableEntry> FindGames(QuiverApp app)
+        {
+            return app == null || app.GameKey != null ? new List<ExecutableEntry>() : Find(app)?.GameEntries() ?? new List<ExecutableEntry>();
+        }
+
         /// <summary>The app's user data from a reviewed local entry, else from a shipped one; null when unknown.</summary>
         public UserDataInfo FindUserData(QuiverApp app)
         {
-            return Match(local.Where(e => e.Reviewed && e.UserData != null), app)?.UserData ?? Match(bundled.Where(e => e.UserData != null), app)?.UserData ??
+            return Match(Reviewed(app).Where(e => e.UserData != null), app)?.UserData ?? Match(Bundled(app).Where(e => e.UserData != null), app)?.UserData ??
                    (HasEntry(app) ? null : FromRecompLauncher(app)?.UserData);
         }
 
         /// <summary>The app's achievements from a reviewed local entry, else from a shipped one; null when unknown.</summary>
         public AchievementsInfo FindAchievements(QuiverApp app)
         {
-            return Match(local.Where(e => e.Reviewed && e.Achievements != null), app)?.Achievements ?? Match(bundled.Where(e => e.Achievements != null), app)?.Achievements;
+            return Match(Reviewed(app).Where(e => e.Achievements != null), app)?.Achievements ?? Match(Bundled(app).Where(e => e.Achievements != null), app)?.Achievements;
         }
 
         /// <summary>How the app gets its game, from a reviewed local entry, else from a shipped one; null when ready to play or unknown.</summary>
         public SetupInfo FindSetup(QuiverApp app)
         {
-            var setup = Match(local.Where(e => e.Reviewed && e.Setup != null), app)?.Setup ?? Match(bundled.Where(e => e.Setup != null), app)?.Setup;
+            var setup = Match(Reviewed(app).Where(e => e.Setup != null), app)?.Setup ?? Match(Bundled(app).Where(e => e.Setup != null), app)?.Setup;
             if (setup != null)
             {
                 return setup;
@@ -120,7 +126,17 @@ namespace QuiverLibrary.Core.Executables
         /// then its recomplauncher.json is left alone, as it may move the saves we know of (GoldenEye 007: Reloaded's sets
         /// REX_USER_DATA_ROOT to recompdata\user, away from Documents).
         /// </summary>
-        private bool HasEntry(QuiverApp app) => Match(local.Where(e => e.Reviewed), app) != null || Match(bundled, app) != null;
+        private bool HasEntry(QuiverApp app) => Match(Reviewed(app), app) != null || Match(Bundled(app), app) != null;
+
+        /// <summary>The reviewed local entries an app is matched against: for a game of a launcher, the items of their <see cref="ExecutableEntry.Games"/>.</summary>
+        private IEnumerable<ExecutableEntry> Reviewed(QuiverApp app) => EntriesFor(local.Where(e => e.Reviewed), app);
+
+        private IEnumerable<ExecutableEntry> Bundled(QuiverApp app) => EntriesFor(bundled, app);
+
+        private static IEnumerable<ExecutableEntry> EntriesFor(IEnumerable<ExecutableEntry> entries, QuiverApp app)
+        {
+            return app.GameKey == null ? entries : entries.SelectMany(e => e.GameEntries());
+        }
 
         internal const string RecompLauncherSource = "recomplauncher.json in the app's folder.";
 
@@ -258,9 +274,11 @@ namespace QuiverLibrary.Core.Executables
 
         private static ExecutableEntry Match(IEnumerable<ExecutableEntry> entries, QuiverApp app)
         {
-            var list = entries.ToList();
+            // A game of a launcher (QuiverApp.GameKey) only matches its own item of the launcher's entry.
+            var list = app.GameKey == null ? entries.ToList() : entries.Where(e => string.Equals(e.Key, app.GameKey, StringComparison.OrdinalIgnoreCase)).ToList();
+            var folder = app.GameKey == null ? app.FolderName : app.LauncherFolderName;
             return list.FirstOrDefault(e => !string.IsNullOrWhiteSpace(e.FolderName) &&
-                                            string.Equals(e.FolderName, app.FolderName, StringComparison.OrdinalIgnoreCase))
+                                            string.Equals(e.FolderName, folder, StringComparison.OrdinalIgnoreCase))
                    ?? list.FirstOrDefault(e => string.IsNullOrWhiteSpace(e.FolderName) && !string.IsNullOrWhiteSpace(e.Repository) &&
                                                string.Equals(e.Repository, app.Repository, StringComparison.OrdinalIgnoreCase));
         }

@@ -93,6 +93,12 @@ namespace QuiverLibrary.Core
         public IList<Executables.ExecutableEntry> StandaloneEntries { get; set; }
 
         /// <summary>
+        /// The games an app is split into (<see cref="Executables.ExecutableDatabase.FindGames"/>). When it is installed and
+        /// any of them is set up in its folder, <see cref="LoadApps"/> lists them instead of the app.
+        /// </summary>
+        public Func<QuiverApp, List<Executables.ExecutableEntry>> GamesOf { get; set; }
+
+        /// <summary>
         /// When set, an app installed in Quiver only counts as installed (<see cref="QuiverAppState.IsInstalled"/>) if it
         /// has this tag of the player's in Quiver (no case), such as "working"; the others are installed only in
         /// <see cref="QuiverAppState.InstalledInQuiver"/>. Apps outside Quiver have no Quiver tags and are left alone.
@@ -103,6 +109,15 @@ namespace QuiverLibrary.Core
         public QuiverAppState GetState(QuiverApp app, string appsFolder)
         {
             var state = ReadState(app, appsFolder);
+            if (app.GameKey != null)
+            {
+                state.IsInstalled = state.IsInstalled && Executables.ExecutablePlanner.IsBuilt(state.InstallDirectory, app.GameBuilt);
+                // The launcher's: its version isn't the game's, and its sessions aren't of one game.
+                state.Version = null;
+                state.LastPlayed = null;
+                state.PlayTime = 0;
+            }
+
             state.InstalledInQuiver = state.IsInstalled;
             if (state.IsInstalled && !app.IsStandalone && !HasTag(app, ReadyTag))
             {
@@ -119,8 +134,71 @@ namespace QuiverLibrary.Core
                    app?.Tags?.Any(t => string.Equals(t?.Trim(), tag.Trim(), StringComparison.OrdinalIgnoreCase)) == true;
         }
 
-        /// <summary>Quiver's apps (<see cref="LoadLibraryApps"/>) and then the apps outside Quiver (<see cref="StandaloneEntries"/>).</summary>
+        /// <summary>
+        /// Quiver's apps (<see cref="LoadLibraryApps"/>) and then the apps outside Quiver (<see cref="StandaloneEntries"/>),
+        /// with the launchers of several games split into them (<see cref="GamesOf"/>).
+        /// </summary>
         public List<QuiverApp> LoadApps()
+        {
+            var apps = LoadWholeApps();
+            if (GamesOf == null)
+            {
+                return apps;
+            }
+
+            var appsFolder = AppsFolder;
+            return apps.SelectMany(a => SplitGames(a, appsFolder) ?? new List<QuiverApp> { a }).ToList();
+        }
+
+        /// <summary>The app's games; null when it isn't split (it has none, isn't installed, or none is set up in its folder).</summary>
+        private List<QuiverApp> SplitGames(QuiverApp app, string appsFolder)
+        {
+            var entries = GamesOf(app);
+            if (entries == null || entries.Count == 0)
+            {
+                return null;
+            }
+
+            var state = ReadState(app, appsFolder);
+            if (!state.IsInstalled || !entries.Any(e => Executables.ExecutablePlanner.IsBuilt(state.InstallDirectory, e.Setup.Built)))
+            {
+                return null;
+            }
+
+            return entries.Select(e =>
+            {
+                string cover = null;
+                if (!string.IsNullOrWhiteSpace(e.CatalogGame))
+                {
+                    app.CatalogGameCovers?.TryGetValue(e.CatalogGame, out cover);
+                }
+
+                return new QuiverApp
+                {
+                    Id = app.Id,
+                    Slug = app.Slug,
+                    FolderName = QuiverApp.GameFolderName(app.FolderName, e.Key.Trim()),
+                    LauncherFolderName = app.FolderName,
+                    GameKey = e.Key.Trim(),
+                    GameBuilt = e.Setup.Built,
+                    InstallPath = state.InstallDirectory,
+                    Name = e.Name.Trim(),
+                    Project = app.Project,
+                    Repository = app.Repository,
+                    Tags = app.Tags,
+                    Mods = app.Mods,
+                    LibraryArt = cover == null ? null : new QuiverV4LibraryArt { Capsule = cover },
+                };
+            }).ToList();
+        }
+
+        /// <summary>The app of a folder name even when it is split into its games (<see cref="GamesOf"/>).</summary>
+        public QuiverApp FindWholeApp(string folderName)
+        {
+            return LoadWholeApps().FirstOrDefault(a => string.Equals(a.FolderName, folderName, StringComparison.OrdinalIgnoreCase));
+        }
+
+        private List<QuiverApp> LoadWholeApps()
         {
             var apps = LoadLibraryApps();
             if (StandaloneEntries == null || StandaloneEntries.Count == 0)

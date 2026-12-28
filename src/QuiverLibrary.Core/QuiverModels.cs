@@ -50,6 +50,33 @@ namespace QuiverLibrary.Core
         /// unknown to Quiver, which this extension installs and updates itself (<see cref="Releases.StandaloneReleases"/>).
         /// </summary>
         public bool IsStandalone { get; set; }
+
+        // Only for a game of a launcher that sets up several (Executables.ExecutableEntry.Games).
+
+        /// <summary>Which of the launcher's games it is (<see cref="Executables.ExecutableEntry.Key"/>); null for every other app.</summary>
+        public string GameKey { get; set; }
+
+        /// <summary>The launcher's own <see cref="FolderName"/>; the game's is <see cref="GameFolderName"/>.</summary>
+        public string LauncherFolderName { get; set; }
+
+        /// <summary>What is in the app folder once the launcher has set up the game (<see cref="Executables.SetupInfo.Built"/>).</summary>
+        public string GameBuilt { get; set; }
+
+        /// <summary>The covers of the games on the app's catalog page, by slug (Quiver Launcher 4); null when it has none.</summary>
+        public Dictionary<string, string> CatalogGameCovers { get; set; }
+
+        /// <summary>No folder name has it, so a game's id is never taken for an app's.</summary>
+        private const char GameSeparator = '|';
+
+        /// <summary>The id of a launcher's game, in place of a folder name: <c>&lt;launcher's folder&gt;|&lt;key&gt;</c>.</summary>
+        public static string GameFolderName(string launcherFolderName, string key) => launcherFolderName + GameSeparator + key;
+
+        /// <summary>The launcher's folder name in a game's id; null when <paramref name="folderName"/> is an app's.</summary>
+        public static string LauncherOf(string folderName)
+        {
+            var at = folderName?.IndexOf(GameSeparator) ?? -1;
+            return at > 0 ? folderName.Substring(0, at) : null;
+        }
     }
 
     [DataContract]
