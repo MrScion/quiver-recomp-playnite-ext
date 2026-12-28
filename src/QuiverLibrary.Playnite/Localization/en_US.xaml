@@ -217,4 +217,9 @@
     <sys:String x:Key="LOCQuiverStandaloneSummary">New versions on GitHub for {0} apps: {1}. Click to choose which one to install.</sys:String>
     <sys:String x:Key="LOCQuiverStandaloneSummaryCaption">New versions on GitHub</sys:String>
     <sys:String x:Key="LOCQuiverSummaryStandalone">New {0} (installed: {1})</sys:String>
+    <sys:String x:Key="LOCQuiverMenuImportTrophies">Bring PS3 trophies from RPCS3 (experimental)...</sys:String>
+    <sys:String x:Key="LOCQuiverTrophiesFound">{0}: {1} trophies of its PS3 version, played in RPCS3, are not unlocked here. Click to see them.</sys:String>
+    <sys:String x:Key="LOCQuiverTrophiesConfirm" xml:space="preserve">Trophies unlocked in the PS3 version of {0} (RPCS3) that this one lacks, or has with a later date: {1}&#x0a;&#x0a;{2}&#x0a;&#x0a;Unlock them here too, with their original date? Say yes if you moved your save from the PS3 version. RPCS3 is not changed.&#x0a;&#x0a;If you say no you will not be asked again, but you can still do it from the game menu.</sys:String>
+    <sys:String x:Key="LOCQuiverTrophiesNone">No trophies of the PS3 version of {0} found in RPCS3.</sys:String>
+    <sys:String x:Key="LOCQuiverTrophiesUpToDate">{0} already has all the trophies unlocked in its PS3 version.</sys:String>
 </ResourceDictionary>

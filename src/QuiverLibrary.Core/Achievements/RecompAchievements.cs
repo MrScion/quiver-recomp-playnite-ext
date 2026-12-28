@@ -82,6 +82,51 @@ namespace QuiverLibrary.Core.Achievements
         }
 
         /// <summary>
+        /// Where to give the game its unlocks back: the file it uses or, before it exists, its only known place, when the
+        /// game's own data folder is already there (it has been started). Null when it can't be told, or for a format
+        /// that is only read.
+        /// </summary>
+        public static string FindFileToRestore(string appDir, AchievementsInfo info)
+        {
+            if (!CanRead(info) || info.Kind != AchievementsInfo.ReXGlue)
+            {
+                return null;
+            }
+
+            var existing = FindFile(appDir, info);
+            if (existing != null || info.File.IndexOfAny(new[] { ';', '*', '?' }) >= 0)
+            {
+                return existing;
+            }
+
+            var path = Environment.ExpandEnvironmentVariables(ExecutablePlanner.ExpandFolders(info.File.Trim(), appDir));
+            if (!Path.IsPathRooted(path))
+            {
+                if (string.IsNullOrWhiteSpace(appDir))
+                {
+                    return null;
+                }
+
+                path = Path.Combine(appDir, path);
+            }
+
+            // <user data>\achievements\<title id>.toml
+            var userData = Path.GetDirectoryName(Path.GetDirectoryName(path));
+            return Directory.Exists(userData) ? path : null;
+        }
+
+        /// <summary>The names, in every language, of a ReXGlue game's achievements; empty when they aren't known.</summary>
+        public static Dictionary<string, List<string>> Names(string appDir, AchievementsInfo info, AchievementReadOptions options)
+        {
+            var titleId = CanRead(info) && info.Kind == AchievementsInfo.ReXGlue
+                ? Path.GetFileNameWithoutExtension(FindFile(appDir, info) ?? info.File.Split(';')[0].Trim().Split('\\', '/').Last())
+                : null;
+            return string.IsNullOrEmpty(titleId) || titleId.IndexOfAny(new[] { '*', '?' }) >= 0
+                ? new Dictionary<string, List<string>>()
+                : ReXGlueAchievements.Names(appDir, titleId, options);
+        }
+
+        /// <summary>
         /// The file, or with <c>*</c>/<c>?</c> in its name (<c>achievements\*.toml</c>: the title id isn't always known)
         /// the most recently written match; null when there is none.
         /// </summary>

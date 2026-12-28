@@ -84,6 +84,12 @@ namespace QuiverLibrary.Playnite.Settings
         public List<string> AchievementsLinked { get; set; } = new List<string>();
 
         /// <summary>
+        /// Folder names of the apps whose player already answered whether to bring their PS3 trophies from RPCS3, so it is
+        /// asked once.
+        /// </summary>
+        public List<string> TrophiesAsked { get; set; } = new List<string>();
+
+        /// <summary>
         /// Play program chosen from the game's menu, by app folder name: relative to the app
         /// folder when inside it, absolute otherwise (<c>ExecutablePlanner.ChosenPath</c>).
         /// </summary>

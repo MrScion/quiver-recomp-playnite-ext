@@ -192,6 +192,16 @@ Achievements extension knows none of these games. What the extension does today
   they are listed as "Achievement N". Sonic Unleashed, Super Mario 64
   (Ghostship), F-Zero X (G-Diffuser) and Twilight Princess (Dusklight) also record theirs in a
   file, already listed in `executables.json`, but not read yet.
+  - *Nothing is lost*: what is unlocked in Playnite stays unlocked, with the first date it was
+    unlocked. A ReXGlue recomp that forgot it (deleted and installed again, new profile) gets it
+    back in its own file, with the game closed and once the game has created its data folder; the
+    file before is copied to `achievements\backup` in the extension's data folder. If Playnite is
+    the one that is new, it reads them from the game.
+  - *Trophies of the PS3 version*: when RPCS3 has trophies unlocked for the same game (found by the
+    achievements' names), a notification offers to unlock them in the ReXGlue recomp too, with
+    their date. Say yes if you moved your save. Also in the game menu: **Bring PS3 trophies from
+    RPCS3 (experimental)...**. RPCS3's files are only read. It looks in the emulators set up in
+    Playnite, in RetroBat's folder and in the RPCS3 programs set in Playnite Achievements.
 - **RetroAchievements built in** (Silent Hill; also The Minish Cap, not checked again): the
   unlocks go to your RetroAchievements account. In Playnite Achievements, set the game's
   provider to RetroAchievements and its game ID by hand (Silent Hill **11252**, The Minish
@@ -202,6 +212,13 @@ Achievements extension knows none of these games. What the extension does today
 - **No local file**: Dead Rising 2 (Case Zero / Case West) sends them to a XenonLive account.
 
 ## Changelog
+
+**0.4.16**
+- Experimental achievements setting: no unlocked achievement is lost. Playnite keeps what was unlocked, always with
+  the first date, and gives it back to a ReXGlue recomp that was deleted and installed again. Until now, those
+  achievements were locked again in Playnite too.
+- Trophies unlocked in RPCS3 for the PS3 version of a game can be brought to its ReXGlue recomp, for saves moved from
+  one to the other: a notification offers it, once per game, and it is also in the game menu.
 
 **0.4.15**
 - Games get the "PC (Windows)" platform, also the ones already in Playnite without a platform; a game with a platform

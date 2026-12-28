@@ -185,6 +185,35 @@ namespace QuiverLibrary.Core.Achievements
             return link != null && string.Equals(Get(link, "FilePath") as string, csvPath, StringComparison.OrdinalIgnoreCase);
         }
 
+        /// <summary>
+        /// What Playnite Achievements has unlocked for a game linked to a CSV of this extension (an old one too, when the
+        /// game was renamed); empty for any other.
+        /// </summary>
+        public List<KnownUnlock> Unlocked(Guid gameId)
+        {
+            var record = Load(gameId);
+            var link = record == null ? null : _linkedFile.GetValue(record);
+            if (link == null || !IsOwnCsv(Get(link, "FilePath") as string))
+            {
+                return new List<KnownUnlock>();
+            }
+
+            return Items(Get(record, "CustomAchievements"))
+                .Where(a => (bool)Get(a, "Unlocked"))
+                .Select(a => new KnownUnlock
+                {
+                    Id = WithoutPrefix(Get(a, "Id") as string),
+                    Name = Get(a, "DisplayName") as string,
+                    Time = ToLocal(Get(a, "UnlockTimeUtc") as DateTime?),
+                })
+                .ToList();
+        }
+
+        private static DateTime? ToLocal(DateTime? utc)
+        {
+            return utc.HasValue ? DateTime.SpecifyKind(utc.Value, DateTimeKind.Utc).ToLocalTime() : (DateTime?)null;
+        }
+
         /// <summary>Has Playnite Achievements read the game's linked file now; its status ("Ok", "FileMissing", ...).</summary>
         public string Sync(Guid gameId)
         {

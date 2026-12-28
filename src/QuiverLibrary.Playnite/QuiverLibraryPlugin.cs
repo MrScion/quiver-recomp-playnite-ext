@@ -692,9 +692,10 @@ namespace QuiverLibrary.Playnite
                 var achievements = state == null ? null : LoadExecutables().FindAchievements(state.App);
                 if (state != null && state.IsInstalled && RecompAchievements.CanRead(achievements))
                 {
-                    var path = WriteAchievementsCsv(game, state.InstallDirectory, achievements, out _);
+                    var path = WriteAchievementsCsv(game, state.InstallDirectory, achievements, out var merged);
                     if (path != null)
                     {
+                        RestoreAchievements(game, state.InstallDirectory, achievements, merged);
                         SyncAchievements(game, path);
                     }
                 }
@@ -2026,6 +2027,15 @@ namespace QuiverLibrary.Playnite
                         Description = Loc("LOCQuiverMenuExportAchievements"),
                         Action = a => ExportAchievements(game, state.InstallDirectory, achievements),
                     });
+                    if (achievements.Kind == AchievementsInfo.ReXGlue)
+                    {
+                        items.Add(new GameMenuItem
+                        {
+                            MenuSection = GameMenuSection,
+                            Description = Loc("LOCQuiverMenuImportTrophies"),
+                            Action = a => ImportTrophies(game),
+                        });
+                    }
                 }
 
                 if (state.App.IsStandalone && state.IsInstalled)
@@ -2187,16 +2197,12 @@ namespace QuiverLibrary.Playnite
 
         /// <summary>
         /// Writes <c>achievements\&lt;game&gt;.csv</c> in the extension's data folder; returns its path, or null
-        /// when the app has no achievements to read yet.
+        /// when the app has no achievements to read yet. What was unlocked before stays unlocked, with its first time,
+        /// also when the game's file has lost it (<see cref="AchievementUnlocks"/>).
         /// </summary>
-        private string WriteAchievementsCsv(Game game, string appDir, AchievementsInfo info, out List<RecompAchievement> achievements)
+        private string WriteAchievementsCsv(Game game, string appDir, AchievementsInfo info, out List<RecompAchievement> achievements, IEnumerable<KnownUnlock> imported = null)
         {
-            achievements = RecompAchievements.Read(appDir, info, new AchievementReadOptions
-            {
-                PlaceholderName = Loc("LOCQuiverAchievementPlaceholder"),
-                Language = XboxLanguage(PlayniteApi.ApplicationSettings.Language),
-                CacheDir = Path.Combine(GetPluginUserDataPath(), "achievements", "xbox360"),
-            });
+            achievements = RecompAchievements.Read(appDir, info, AchievementOptions());
             if (achievements == null || achievements.Count == 0)
             {
                 return null;
@@ -2209,6 +2215,7 @@ namespace QuiverLibrary.Playnite
             var path = Path.Combine(folder, fileName);
             lock (_achievementsCsv)
             {
+                AchievementUnlocks.Merge(achievements, KnownUnlocks(game, path, achievements).Concat(imported ?? Enumerable.Empty<KnownUnlock>()));
                 if (!PlayniteAchievementsCsv.WriteIfChanged(path, PlayniteAchievementsCsv.Build(achievements)))
                 {
                     return path;

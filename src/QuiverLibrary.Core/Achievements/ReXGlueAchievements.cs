@@ -21,6 +21,9 @@ namespace QuiverLibrary.Core.Achievements
         private static readonly Regex Table = new Regex(@"^\s*\[\s*unlocked\.(\d+)\s*\]\s*$", RegexOptions.Compiled);
         private static readonly Regex FileTime = new Regex(@"^\s*filetime\s*=\s*(\d+)\s*$", RegexOptions.Compiled);
 
+        /// <summary>The last of the Xbox 360 languages (Xenia's <c>XLanguage</c>).</summary>
+        private const int LastLanguage = 17;
+
         /// <summary>Unlocked achievement ids and their local unlock time (null when the file has none).</summary>
         public static Dictionary<int, DateTime?> ReadUnlocks(string tomlPath)
         {
@@ -43,7 +46,7 @@ namespace QuiverLibrary.Core.Achievements
                 }
 
                 var time = FileTime.Match(line);
-                if (current.HasValue && time.Success && long.TryParse(time.Groups[1].Value, NumberStyles.None, CultureInfo.InvariantCulture, out var fileTime))
+                if (current.HasValue && time.Success && long.TryParse(time.Groups[1].Value, NumberStyles.None, CultureInfo.InvariantCulture, out var fileTime) && fileTime > 0)
                 {
                     try
                     {
@@ -56,6 +59,117 @@ namespace QuiverLibrary.Core.Achievements
             }
 
             return unlocks;
+        }
+
+        /// <summary>
+        /// Gives the game back the unlocks its file lacks, and the first time to those it has with a later one. The rest of
+        /// the file stays as it is; the old one is copied to <paramref name="backupPath"/> first. Returns how many changed:
+        /// 0 also for a file in another format, which isn't touched. Only with the game closed: it writes its own list over.
+        /// </summary>
+        public static int RestoreUnlocks(string tomlPath, IEnumerable<RecompAchievement> achievements, string backupPath)
+        {
+            var exists = File.Exists(tomlPath);
+            var lines = exists ? File.ReadAllLines(tomlPath).ToList() : new List<string> { "# Achievement unlock state - managed by ReXGlue runtime" };
+            if (lines.Any(l => l.Trim().Length > 0 && !l.TrimStart().StartsWith("#", StringComparison.Ordinal) && !Table.IsMatch(l) && !FileTime.IsMatch(l)))
+            {
+                return 0;
+            }
+
+            var inGame = exists ? ReadUnlocks(tomlPath) : new Dictionary<int, DateTime?>();
+            var changed = 0;
+            foreach (var achievement in achievements.Where(a => a.Unlocked))
+            {
+                if (!int.TryParse(achievement.Id, NumberStyles.None, CultureInfo.InvariantCulture, out var id) || id == 0)
+                {
+                    continue;
+                }
+
+                var known = inGame.TryGetValue(id, out var gameTime);
+                if (known && !AchievementUnlocks.IsEarlier(achievement.UnlockTime, gameTime))
+                {
+                    continue;
+                }
+
+                // Without a time the game would put the current one each time it starts.
+                var value = "filetime = " + (achievement.UnlockTime ?? DateTime.Now).ToUniversalTime().ToFileTimeUtc().ToString(CultureInfo.InvariantCulture);
+                if (known)
+                {
+                    var table = lines.FindIndex(l => Table.Match(l).Groups[1].Value == id.ToString(CultureInfo.InvariantCulture));
+                    var next = lines.FindIndex(table + 1, l => l.TrimStart().StartsWith("[", StringComparison.Ordinal));
+                    var time = lines.FindIndex(table + 1, (next < 0 ? lines.Count : next) - table - 1, l => FileTime.IsMatch(l));
+                    if (time >= 0)
+                    {
+                        lines[time] = value;
+                    }
+                    else
+                    {
+                        lines.Insert(table + 1, value);
+                    }
+                }
+                else
+                {
+                    if (lines[lines.Count - 1].Trim().Length > 0)
+                    {
+                        lines.Add("");
+                    }
+
+                    lines.Add("[unlocked." + id.ToString(CultureInfo.InvariantCulture) + "]");
+                    lines.Add(value);
+                }
+
+                changed++;
+            }
+
+            if (changed == 0)
+            {
+                return 0;
+            }
+
+            Directory.CreateDirectory(Path.GetDirectoryName(tomlPath));
+            var temp = tomlPath + ".tmp";
+            File.WriteAllText(temp, string.Join("\n", lines) + "\n");
+            if (exists)
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(backupPath));
+                File.Copy(tomlPath, backupPath, true);
+                File.Replace(temp, tomlPath, null);
+            }
+            else
+            {
+                File.Move(temp, tomlPath);
+            }
+
+            return changed;
+        }
+
+        /// <summary>
+        /// The names of each achievement the game defines, in all its languages; empty when its program can't be read.
+        /// </summary>
+        public static Dictionary<string, List<string>> Names(string appDir, string titleId, AchievementReadOptions options)
+        {
+            var names = new Dictionary<string, List<string>>();
+            // Also puts the achievements' data in the cache.
+            if (FromGame(appDir, titleId, options) == null)
+            {
+                return names;
+            }
+
+            var xdbf = new Xdbf(ReadXdbf(appDir, titleId, options));
+            foreach (var language in Enumerable.Range(1, LastLanguage).Where(l => xdbf.Strings(l).Count > 0))
+            {
+                foreach (var achievement in xdbf.Achievements(language).Where(a => !string.IsNullOrWhiteSpace(a.Name)))
+                {
+                    var id = achievement.Id.ToString(CultureInfo.InvariantCulture);
+                    if (!names.TryGetValue(id, out var list))
+                    {
+                        names[id] = list = new List<string>();
+                    }
+
+                    list.Add(achievement.Name);
+                }
+            }
+
+            return names;
         }
 
         /// <summary>Every achievement id an <c>ArcadeInfo.xml</c> lists, with its icon's full path when that file exists.</summary>
@@ -130,33 +244,12 @@ namespace QuiverLibrary.Core.Achievements
         /// </summary>
         public static List<RecompAchievement> FromGame(string appDir, string titleId, AchievementReadOptions options)
         {
-            byte[] xdbfBytes = null;
-            var cached = string.IsNullOrWhiteSpace(options.CacheDir) ? null : Path.Combine(options.CacheDir, titleId + ".xdbf");
             try
             {
-                if (cached != null && File.Exists(cached))
+                var xdbfBytes = ReadXdbf(appDir, titleId, options);
+                if (xdbfBytes == null)
                 {
-                    xdbfBytes = File.ReadAllBytes(cached);
-                }
-                else
-                {
-                    var xex = string.IsNullOrWhiteSpace(appDir) ? null : ExecutablePlanner.FindInSubfolders(appDir, "default.xex");
-                    if (xex == null)
-                    {
-                        return null;
-                    }
-
-                    xdbfBytes = Xex.ReadResource(File.ReadAllBytes(xex), titleId);
-                    if (xdbfBytes == null)
-                    {
-                        return null;
-                    }
-
-                    if (cached != null)
-                    {
-                        Directory.CreateDirectory(options.CacheDir);
-                        File.WriteAllBytes(cached, xdbfBytes);
-                    }
+                    return null;
                 }
 
                 var xdbf = new Xdbf(xdbfBytes);
@@ -182,6 +275,26 @@ namespace QuiverLibrary.Core.Achievements
             {
                 return null;
             }
+        }
+
+        /// <summary>The game's achievements data, from the cache or its <c>default.xex</c>; null when it has none.</summary>
+        private static byte[] ReadXdbf(string appDir, string titleId, AchievementReadOptions options)
+        {
+            var cached = string.IsNullOrWhiteSpace(options.CacheDir) ? null : Path.Combine(options.CacheDir, titleId + ".xdbf");
+            if (cached != null && File.Exists(cached))
+            {
+                return File.ReadAllBytes(cached);
+            }
+
+            var xex = string.IsNullOrWhiteSpace(appDir) ? null : ExecutablePlanner.FindInSubfolders(appDir, "default.xex");
+            var bytes = xex == null ? null : Xex.ReadResource(File.ReadAllBytes(xex), titleId);
+            if (bytes != null && cached != null)
+            {
+                Directory.CreateDirectory(options.CacheDir);
+                File.WriteAllBytes(cached, bytes);
+            }
+
+            return bytes;
         }
 
         /// <summary>Writes an XDBF image as <c>&lt;id&gt;.png</c> once; its path, or null.</summary>

@@ -217,4 +217,9 @@
     <sys:String x:Key="LOCQuiverStandaloneSummary">Hay versiones nuevas en GitHub de {0} apps: {1}. Pulsa para elegir cuál instalar.</sys:String>
     <sys:String x:Key="LOCQuiverStandaloneSummaryCaption">Versiones nuevas en GitHub</sys:String>
     <sys:String x:Key="LOCQuiverSummaryStandalone">Nueva {0} (instalada: {1})</sys:String>
+    <sys:String x:Key="LOCQuiverMenuImportTrophies">Traer los trofeos de PS3 desde RPCS3 (experimental)...</sys:String>
+    <sys:String x:Key="LOCQuiverTrophiesFound">{0}: hay {1} trofeos de su versión de PS3, jugada en RPCS3, que aquí no están desbloqueados. Haz clic para verlos.</sys:String>
+    <sys:String x:Key="LOCQuiverTrophiesConfirm" xml:space="preserve">Trofeos desbloqueados en la versión de PS3 de {0} (RPCS3) que aquí faltan o tienen una fecha posterior: {1}&#x0a;&#x0a;{2}&#x0a;&#x0a;¿Desbloquearlos también aquí, con su fecha original? Di que sí si has pasado la partida desde la versión de PS3. En RPCS3 no se cambia nada.&#x0a;&#x0a;Si dices que no, no se volverá a preguntar, pero podrás hacerlo desde el menú del juego.</sys:String>
+    <sys:String x:Key="LOCQuiverTrophiesNone">No se han encontrado en RPCS3 trofeos de la versión de PS3 de {0}.</sys:String>
+    <sys:String x:Key="LOCQuiverTrophiesUpToDate">{0} ya tiene todos los trofeos desbloqueados en su versión de PS3.</sys:String>
 </ResourceDictionary>

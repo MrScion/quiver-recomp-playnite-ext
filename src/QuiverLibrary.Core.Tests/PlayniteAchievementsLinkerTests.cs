@@ -61,6 +61,12 @@ namespace QuiverLibrary.Core.Tests
         public class Custom
         {
             public string Id { get; set; }
+
+            public string DisplayName { get; set; }
+
+            public bool Unlocked { get; set; }
+
+            public DateTime? UnlockTimeUtc { get; set; }
         }
 
         public class Record
@@ -281,6 +287,33 @@ namespace QuiverLibrary.Core.Tests
             Assert.Equal(AchievementsLinkResult.AlreadyLinked, PlayniteAchievementsLinker.Create(plugin).Link(Game, Csv, Ids, true));
             Assert.Equal(Csv, link.FilePath);
             Assert.Same(schema, link.Schema);
+        }
+
+        [Fact]
+        public void Unlocked_OnlyOfAGameWithACsvOfThisExtension_InLocalTime()
+        {
+            var plugin = new Plugin();
+            var linker = PlayniteAchievementsLinker.Create(plugin);
+            Assert.Empty(linker.Unlocked(Game));
+
+            var utc = new DateTime(2023, 7, 9, 19, 52, 49);
+            var record = new Record
+            {
+                CustomAchievements = new List<Custom>
+                {
+                    new Custom { Id = "custom:46", DisplayName = "Name", Unlocked = true, UnlockTimeUtc = utc },
+                    new Custom { Id = "47" },
+                },
+                LinkedFile = new LinkedFileLink { FilePath = Csv.Replace("Game.csv", "Old name.csv") },
+            };
+            plugin.GameCustomDataStore.Records[Game] = record;
+            var unlock = Assert.Single(linker.Unlocked(Game));
+            Assert.Equal("46", unlock.Id);
+            Assert.Equal("Name", unlock.Name);
+            Assert.Equal(DateTime.SpecifyKind(utc, DateTimeKind.Utc).ToLocalTime(), unlock.Time);
+
+            record.LinkedFile.FilePath = @"C:\mine.csv";
+            Assert.Empty(linker.Unlocked(Game));
         }
 
         [Fact]

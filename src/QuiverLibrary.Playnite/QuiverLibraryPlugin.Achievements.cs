@@ -39,11 +39,12 @@ namespace QuiverLibrary.Playnite
                     }
 
                     var executables = LoadExecutables();
+                    var trophies = ReadRpcs3Trophies();
                     foreach (var game in PlayniteApi.Database.Games.Where(g => g.PluginId == Id && g.IsInstalled).ToList())
                     {
                         try
                         {
-                            LinkAchievements(linker, game, executables);
+                            LinkAchievements(linker, game, executables, trophies);
                         }
                         catch (Exception e)
                         {
@@ -58,7 +59,7 @@ namespace QuiverLibrary.Playnite
             }
         }
 
-        private void LinkAchievements(PlayniteAchievementsLinker linker, Game game, ExecutableDatabase executables)
+        private void LinkAchievements(PlayniteAchievementsLinker linker, Game game, ExecutableDatabase executables, List<Rpcs3TrophySet> trophies)
         {
             var state = GetAppState(game.GameId);
             var info = state == null ? null : executables.FindAchievements(state.App);
@@ -73,7 +74,13 @@ namespace QuiverLibrary.Playnite
                 return;
             }
 
+            RestoreAchievements(game, state.InstallDirectory, info, achievements);
             var folderName = state.App.FolderName;
+            if (info.Kind == AchievementsInfo.ReXGlue)
+            {
+                OfferTrophies(game, folderName, FindTrophies(trophies, state.InstallDirectory, info, achievements));
+            }
+
             var linkedBefore = LoadSettings().AchievementsLinked.Contains(folderName, StringComparer.OrdinalIgnoreCase);
             var result = linker.Link(game.Id, path, achievements.Select(a => a.Id), linkedBefore, IsWindowsOnly(game));
             if (result == AchievementsLinkResult.Linked || result == AchievementsLinkResult.AlreadyLinked)
