@@ -75,7 +75,7 @@ namespace QuiverLibrary.Playnite
 
             var folderName = state.App.FolderName;
             var linkedBefore = LoadSettings().AchievementsLinked.Contains(folderName, StringComparer.OrdinalIgnoreCase);
-            var result = linker.Link(game.Id, path, achievements.Select(a => a.Id), linkedBefore);
+            var result = linker.Link(game.Id, path, achievements.Select(a => a.Id), linkedBefore, IsWindowsOnly(game));
             if (result == AchievementsLinkResult.Linked || result == AchievementsLinkResult.AlreadyLinked)
             {
                 if (!linkedBefore)
@@ -90,6 +90,13 @@ namespace QuiverLibrary.Playnite
             {
                 Logger.Info($"Achievements of {game.Name} not linked in Playnite Achievements: {result}.");
             }
+        }
+
+        /// <summary>No console among its platforms: Playnite Achievements won't look for it in RetroAchievements by name.</summary>
+        private static bool IsWindowsOnly(Game game)
+        {
+            var platforms = game.Platforms;
+            return platforms != null && platforms.Count > 0 && platforms.All(p => p.SpecificationId == WindowsPlatform);
         }
 
         /// <summary>See <see cref="QuiverSettings.AchievementsLinked"/>. On the UI thread, where the settings are saved.</summary>

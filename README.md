@@ -67,7 +67,8 @@ its installer) and with Quiver Launcher 3.
   achievements in the extension's data folder (`achievements\<game>.csv`), and that CSV is
   set as the game's linked file in Playnite Achievements. While the game runs, the CSV follows
   its unlocks. Games with another linked file, achievements of their own or a provider you
-  chose are left alone, and a link you remove isn't made again. Playnite Achievements has no
+  chose are left alone, and a link you remove isn't made again. A RetroAchievements set found
+  only by the game's name is replaced. Playnite Achievements has no
   official way for other extensions to do this, so a future version may stop allowing it:
   then use **Export achievements for Playnite Achievements** in the game menu and link the CSV
   by hand (its achievement editor → **Link File**). See [Achievements](#achievements).
@@ -186,9 +187,9 @@ Achievements extension knows none of these games. What the extension does today
 - **Recorded in a file the extension can read**: linked in Playnite Achievements, see the
   setting above. Bloodborne (`CUSA00207\trophies.txt`, with the full list and icons in
   `trophy_cache\`) and the ReXGlue ports of Xbox 360 games that `executables.json` marks as
-  `rexglue` (Spider-Man: Edge of Time, NeverDead, The Darkness...). The names, points and icons
-  of the ReXGlue ones come from the game's own `default.xex`; when it can't be read yet (LZX
-  compression) they are listed as "Achievement N". Sonic Unleashed, Super Mario 64
+  `rexglue` (Spider-Man: Edge of Time, NeverDead, Silent Hill: Downpour, The Darkness...). The names, points and icons
+  of the ReXGlue ones come from the game's own `default.xex`; when it can't be read
+  they are listed as "Achievement N". Sonic Unleashed, Super Mario 64
   (Ghostship), F-Zero X (G-Diffuser) and Twilight Princess (Dusklight) also record theirs in a
   file, already listed in `executables.json`, but not read yet.
 - **RetroAchievements built in** (Silent Hill; also The Minish Cap, not checked again): the
@@ -201,6 +202,18 @@ Achievements extension knows none of these games. What the extension does today
 - **No local file**: Dead Rising 2 (Case Zero / Case West) sends them to a XenonLive account.
 
 ## Changelog
+
+**0.4.15**
+- Games get the "PC (Windows)" platform, also the ones already in Playnite without a platform; a game with a platform
+  keeps it. Without one, Playnite Achievements looked them up in RetroAchievements by name and showed the original
+  console game's set, which a recomp doesn't unlock. Games with RetroAchievements built in (Silent Hill) stay without
+  a platform, so that their set can be chosen by hand.
+- Experimental achievements setting: a game whose own achievements can be read shows those instead of a
+  RetroAchievements set found by name. A set you chose stays, and your RetroAchievements account isn't touched.
+- Names, descriptions, points and icons also from games with an LZX-compressed `default.xex` (Street Fighter III: 3rd
+  Strike Online Edition, until now "Achievement 1", "Achievement 2"...).
+- Silent Hill: Downpour: achievements (the place of its unlocks file comes from ReXGlue's code, not seen yet in a
+  played install).
 
 **0.4.14**
 - Experimental achievements setting: they now reach Playnite Achievements (4.3 or later) by themselves. Every library

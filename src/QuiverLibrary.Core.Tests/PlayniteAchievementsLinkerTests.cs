@@ -103,6 +103,8 @@ namespace QuiverLibrary.Core.Tests
 
         public class Data
         {
+            public string ProviderKey { get; set; }
+
             public List<Detail> Achievements { get; set; } = new List<Detail>();
         }
 
@@ -132,8 +134,33 @@ namespace QuiverLibrary.Core.Tests
             }
         }
 
+        public class Cache
+        {
+            private readonly DataService _data;
+
+            public Cache(DataService data)
+            {
+                _data = data;
+            }
+
+            public int Removed { get; private set; }
+
+            public void RemoveGameData(Guid id)
+            {
+                Removed++;
+                _data.Data = null;
+            }
+        }
+
         public class Plugin
         {
+            public Plugin()
+            {
+                CacheManager = new Cache(AchievementDataService);
+            }
+
+            public Cache CacheManager { get; }
+
             public Store GameCustomDataStore { get; } = new Store();
 
             public DataService AchievementDataService { get; } = new DataService();
@@ -205,6 +232,42 @@ namespace QuiverLibrary.Core.Tests
             Assert.Equal(AchievementsLinkResult.OtherAchievements, Try(new Record { CustomAchievements = new List<Custom> { new Custom { Id = "mine" } } }));
             Assert.Equal(AchievementsLinkResult.OtherAchievements, Try(null, new Data { Achievements = { new Detail() } }));
             Assert.Equal(AchievementsLinkResult.RemovedByPlayer, Try(new Record(), linkedBefore: true));
+        }
+
+        [Theory]
+        [InlineData("RetroAchievements", true, false, AchievementsLinkResult.Linked, 1)]
+        [InlineData("RetroAchievements", false, false, AchievementsLinkResult.OtherAchievements, 0)] // it would be found again
+        [InlineData("RetroAchievements", true, true, AchievementsLinkResult.OtherAchievements, 0)]   // the player's choice
+        [InlineData("Steam", true, false, AchievementsLinkResult.OtherAchievements, 0)]
+        public void Link_ReplacesOnlyTheSetRetroAchievementsFoundByName(string provider, bool replace, bool chosen, AchievementsLinkResult expected, int removed)
+        {
+            var plugin = new Plugin();
+            plugin.AchievementDataService.Data = new Data { ProviderKey = provider, Achievements = { new Detail() } };
+            if (chosen)
+            {
+                plugin.GameCustomDataStore.Records[Game] = new Record { RetroAchievementsGameIdOverride = 10073 };
+            }
+
+            Assert.Equal(expected, PlayniteAchievementsLinker.Create(plugin).Link(Game, Csv, Ids, false, replace));
+            Assert.Equal(removed, plugin.CacheManager.Removed);
+        }
+
+        [Fact]
+        public void Link_AlreadyLinked_RemovesTheSetFoundLater_ButNotWithThePlayersOwnFile()
+        {
+            var plugin = new Plugin();
+            var linker = PlayniteAchievementsLinker.Create(plugin);
+            linker.Link(Game, Csv, Ids, false);
+            var both = new Data { ProviderKey = "RetroAchievements", Achievements = { new Detail(), new Detail { IsCustom = true } } };
+            plugin.AchievementDataService.Data = both;
+
+            Assert.Equal(AchievementsLinkResult.AlreadyLinked, linker.Link(Game, Csv, Ids, true, true));
+            Assert.Equal(1, plugin.CacheManager.Removed);
+
+            plugin.AchievementDataService.Data = both;
+            plugin.GameCustomDataStore.Records[Game].LinkedFile.FilePath = @"C:\mine.csv";
+            Assert.Equal(AchievementsLinkResult.OtherFile, linker.Link(Game, Csv, Ids, true, true));
+            Assert.Equal(1, plugin.CacheManager.Removed);
         }
 
         [Fact]

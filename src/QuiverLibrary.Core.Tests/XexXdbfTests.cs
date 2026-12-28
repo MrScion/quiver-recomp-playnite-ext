@@ -102,7 +102,7 @@ namespace QuiverLibrary.Core.Tests
             return x.ToArray();
         }
 
-        /// <summary>An encrypted XEX2, basic compression, whose image holds <paramref name="resource"/> at 0x1000.</summary>
+        /// <summary>An encrypted XEX2, basic or normal (LZX) compression, whose image holds <paramref name="resource"/> at 0x1000.</summary>
         public static byte[] BuildXex(byte[] resource, string resourceName, ushort compression = 1)
         {
             const uint baseAddress = 0x82000000;
@@ -116,6 +116,23 @@ namespace QuiverLibrary.Core.Tests
             stored.AddRange(image.Take(0x20));
             stored.AddRange(image.Skip(0x1000));
             var blocks = new[] { new[] { 0x20u, 0xFE0u }, new[] { (uint)(image.Length - 0x1000), 0u } };
+
+            var format = new List<byte>();
+            if (compression == Xex.CompressionNormal)
+            {
+                stored = NormalBlocks(LzxTests.Encode(image, 2), out var firstSize, out var firstHash);
+                Be(format, 0x8000u);
+                Be(format, firstSize);
+                format.AddRange(firstHash);
+            }
+            else
+            {
+                foreach (var block in blocks)
+                {
+                    Be(format, block[0]);
+                    Be(format, block[1]);
+                }
+            }
 
             var sessionKey = Enumerable.Range(1, 16).Select(i => (byte)i).ToArray();
             byte[] Encrypt(byte[] key, byte[] data, CipherMode mode)
@@ -138,9 +155,9 @@ namespace QuiverLibrary.Core.Tests
 
             const int headerCount = 3;
             const int formatAt = 0x18 + headerCount * 8;
-            const int resourcesAt = formatAt + 0x8 + 2 * 8;
-            const int securityAt = resourcesAt + 0x4 + 0x10;
-            const int headerSize = securityAt + 0x200;
+            var resourcesAt = formatAt + 0x8 + format.Count;
+            var securityAt = resourcesAt + 0x4 + 0x10;
+            var headerSize = securityAt + 0x200;
             var h = new List<byte>(Encoding.ASCII.GetBytes("XEX2"));
             Be(h, 0u);
             Be(h, (uint)headerSize);
@@ -150,22 +167,68 @@ namespace QuiverLibrary.Core.Tests
             Be(h, 0x000003FFu); Be(h, (uint)formatAt);
             Be(h, 0x000002FFu); Be(h, (uint)resourcesAt);
             Be(h, 0x00010201u); Be(h, baseAddress);
-            Be(h, 0x8u + 16); Be(h, (ushort)1); Be(h, compression);
-            foreach (var block in blocks)
-            {
-                Be(h, block[0]);
-                Be(h, block[1]);
-            }
+            Be(h, 0x8u + (uint)format.Count); Be(h, (ushort)1); Be(h, compression);
+            h.AddRange(format);
 
             Be(h, 4u + 16);
             h.AddRange(Encoding.ASCII.GetBytes(resourceName.PadRight(8, '\0')));
             Be(h, baseAddress + 0x1000);
             Be(h, (uint)resource.Length);
             var security = new byte[0x200];
+            var imageSize = new List<byte>();
+            Be(imageSize, (uint)image.Length);
+            imageSize.CopyTo(security, 4);
             Array.Copy(encryptedKey, 0, security, 0x150, 16);
             h.AddRange(security);
             h.AddRange(body);
             return h.ToArray();
+        }
+
+        /// <summary>The LZX stream in two hashed blocks, cut into chunks, as in a retail XEX.</summary>
+        private static List<byte> NormalBlocks(byte[] lzx, out uint firstSize, out byte[] firstHash)
+        {
+            byte[] Block(byte[] part, byte[] next)
+            {
+                var b = new List<byte>();
+                Be(b, (uint)(next?.Length ?? 0));
+                using (var sha1 = SHA1.Create())
+                {
+                    b.AddRange(next == null ? new byte[20] : sha1.ComputeHash(next));
+                }
+
+                for (var at = 0; at < part.Length; at += 1000)
+                {
+                    var chunk = part.Skip(at).Take(1000).ToArray();
+                    Be(b, (ushort)chunk.Length);
+                    b.AddRange(chunk);
+                }
+
+                Be(b, (ushort)0);
+                b.AddRange(new byte[(16 - b.Count % 16) % 16]);
+                return b.ToArray();
+            }
+
+            var second = Block(lzx.Skip(lzx.Length / 2).ToArray(), null);
+            var first = Block(lzx.Take(lzx.Length / 2).ToArray(), second);
+            firstSize = (uint)first.Length;
+            using (var sha1 = SHA1.Create())
+            {
+                firstHash = sha1.ComputeHash(first);
+            }
+
+            return first.Concat(second).ToList();
+        }
+
+        [Fact]
+        public void Xex_ReadsTheNormalCompression_AndTellsADamagedFile()
+        {
+            var xdbf = BuildXdbf();
+            var xex = BuildXex(xdbf, "4B4E0823", Xex.CompressionNormal);
+
+            Assert.Equal(xdbf, Xex.ReadResource(xex, "4B4E0823"));
+
+            xex[xex.Length - 40] ^= 1; // in the second block
+            Assert.Throws<InvalidDataException>(() => Xex.ReadResource(xex, "4B4E0823"));
         }
 
         [Fact]
@@ -181,7 +244,7 @@ namespace QuiverLibrary.Core.Tests
 
             Assert.Equal(xdbf, Xex.ReadResource(xex, "415608b2"));
             Assert.Null(Xex.ReadResource(xex, "OTHER"));
-            Assert.Throws<NotSupportedException>(() => Xex.ReadResource(BuildXex(xdbf, "415608B2", Xex.CompressionNormal), "415608B2"));
+            Assert.Throws<NotSupportedException>(() => Xex.ReadResource(BuildXex(xdbf, "415608B2", 3), "415608B2"));
             Assert.Throws<InvalidDataException>(() => Xex.ReadHeader(Encoding.ASCII.GetBytes("not a xex at all, really")));
         }
 

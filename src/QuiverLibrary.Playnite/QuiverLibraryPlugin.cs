@@ -57,6 +57,9 @@ namespace QuiverLibrary.Playnite
         /// <summary>Source used by earlier builds; migrated to <see cref="SourceName"/>.</summary>
         private const string LegacySourceName = "Quiver";
 
+        /// <summary>Specification id of Playnite's "PC (Windows)" platform.</summary>
+        private const string WindowsPlatform = "pc_windows";
+
         public override string Name => "Recomps";
 
         /// <summary>Library icon (filters, game details, default game icon): the extension's own icon.</summary>
@@ -418,6 +421,7 @@ namespace QuiverLibrary.Playnite
                 var plan = PlanFor(state, executables, settings);
                 plans.Add(new KeyValuePair<QuiverAppState, ExecutablePlan>(state, plan));
                 var otherActions = OtherActionsFor(state, plan);
+                var isWindowsGame = !UsesRetroAchievements(state, executables);
                 var quiverLastPlayed = !syncLastPlayed || !state.InstalledInQuiver
                     ? null
                     : data.IsV4 ? state.LastPlayed : QuiverLastPlayed.Read(state.InstallDirectory, plan?.Play?.Path);
@@ -429,6 +433,11 @@ namespace QuiverLibrary.Playnite
                     // Playnite never changes the actions of a game it already has on re-import, nor its
                     // last activity unless the library also reports play time (GameDatabase.ImportGames).
                     var changed = otherActions != null && SyncOtherActions(game, otherActions);
+                    if (isWindowsGame && FillPlatform(game))
+                    {
+                        changed = true;
+                    }
+
                     if (SyncSetupPendingTag(game, IsSetupPending(state, plan, executables, settings)))
                     {
                         changed = true;
@@ -449,6 +458,11 @@ namespace QuiverLibrary.Playnite
                     if (otherActions != null && otherActions.Count > 0)
                     {
                         metadata.GameActions = otherActions;
+                    }
+
+                    if (isWindowsGame)
+                    {
+                        metadata.Platforms = new HashSet<MetadataProperty> { new MetadataSpecProperty(WindowsPlatform) };
                     }
 
                     metadata.LastActivity = quiverLastPlayed;
@@ -482,7 +496,7 @@ namespace QuiverLibrary.Playnite
                     updated.ForEach(g => PlayniteApi.Database.Games.Update(g));
                 }
 
-                Logger.Info($"Updated the other actions, last played time or \"{SetupPendingTag}\" tag of {updated.Count} Quiver game(s).");
+                Logger.Info($"Updated the other actions, last played time, platform or \"{SetupPendingTag}\" tag of {updated.Count} Quiver game(s).");
             }
 
             MakePortable(plans, executables);
@@ -495,6 +509,37 @@ namespace QuiverLibrary.Playnite
             }
 
             return games;
+        }
+
+        /// <summary>
+        /// The app unlocks on the player's RetroAchievements account: its game stays without a platform, or Playnite
+        /// Achievements wouldn't let the player choose its set by hand.
+        /// </summary>
+        private static bool UsesRetroAchievements(QuiverAppState state, ExecutableDatabase executables)
+        {
+            return executables.FindAchievements(state.App)?.Kind == AchievementsInfo.RetroAchievements;
+        }
+
+        /// <summary>
+        /// "PC (Windows)" for a game without a platform (Playnite never fills it in for a game it already has); one with a
+        /// platform keeps it. The caller saves the game. Without one, Playnite Achievements looks the game up in
+        /// RetroAchievements by name and shows the original console game's set.
+        /// </summary>
+        private bool FillPlatform(Game game)
+        {
+            if (game.PlatformIds != null && game.PlatformIds.Count > 0)
+            {
+                return false;
+            }
+
+            var platform = PlayniteApi.Database.Platforms.Add(new MetadataSpecProperty(WindowsPlatform));
+            if (platform == null)
+            {
+                return false;
+            }
+
+            game.PlatformIds = new List<Guid> { platform.Id };
+            return true;
         }
 
         /// <summary>

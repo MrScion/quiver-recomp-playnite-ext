@@ -43,9 +43,9 @@
         { "name": "Setup", "file": "PlayDownpour.exe" }
       ],
       "reviewed": true,
-      "source": "README: PlayDownpour.exe is the launcher (settings tabs, updates, Play button); it starts downpour.exe, which reads its settings from downpour.toml. User data: README and src/downpour_app.h: portable layout, saves, config and shader cache live in the game folder. Seen in a played install (2026-10-28): the saves are in user\\. Achievements: strings in its binaries (2026-10-29), ReXGlue runtime with achievement toasts and overlay; where it keeps the unlocks not verified. Not seen in played installs (2026-10-30): no .gpd or other achievement file in the app folder or AppData.",
+      "source": "README: PlayDownpour.exe is the launcher (settings tabs, updates, Play button); it starts downpour.exe, which reads its settings from downpour.toml. User data: README and src/downpour_app.h: portable layout, saves, config and shader cache live in the game folder. Seen in a played install (2026-10-28): the saves are in user\\. Achievements: strings in its binaries (2026-10-29), ReXGlue runtime with achievement toasts and overlay. Its user data root is user\\ (src/downpour_app.h) and ReXGlue keeps the unlocks in <user data>\\achievements\\<title id>.toml (src/xam/achievement_manager.cpp; its strings are in the v1.1.8 rexruntimerd.dll), title id 4B4E0823 from default.xex (2026-12-28). None unlocked yet in the played install: the file itself not seen.",
       "userData": { "portable": "builtin", "local": "", "saves": "user" },
-      "achievements": { "kind": "rexglue" }
+      "achievements": { "kind": "rexglue", "file": "user\\achievements\\4B4E0823.toml" }
     },
     {
       "name": "Silent Hill",
@@ -676,7 +676,7 @@
       "name": "GoldenEye 007",
       "repository": "CaiusCodes/GoldenEye-007-XBLA-PC-Recomp",
       "reviewed": true,
-      "source": "User data: resources\\userdata, seen in a played install (2026-10-28).",
+      "source": "User data: resources\\userdata, seen in a played install (2026-10-28). Achievements: default.xex defines 12 (title id 584108A9), but the 0.9.9 program has none of the strings with which ReXGlue saves the unlocks (2026-12-28), so there is no file to read.",
       "userData": { "portable": "builtin", "local": "resources\\userdata" }
     },
     {

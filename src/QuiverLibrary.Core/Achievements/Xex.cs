@@ -18,9 +18,8 @@ namespace QuiverLibrary.Core.Achievements
 
     /// <summary>
     /// Reads resources out of an Xbox 360 executable (XEX2): its headers, the image's AES-128 encryption with the
-    /// public retail (or zero development) key and the "basic" compression. Formats as Xenia reads them
-    /// (<c>xenia/cpu/xex_module.cc</c>, <c>xenia/kernel/util/xex2_info.h</c>). The "normal" (LZX) compression is not
-    /// supported yet.
+    /// public retail (or zero development) key and the "basic" and "normal" (LZX) compressions. Formats as Xenia
+    /// reads them (<c>xenia/cpu/xex_module.cc</c>, <c>xenia/kernel/util/xex2_info.h</c>).
     /// </summary>
     public static class Xex
     {
@@ -55,6 +54,16 @@ namespace QuiverLibrary.Core.Achievements
 
             /// <summary>Basic compression: (bytes in the file, zero bytes after them) for each block.</summary>
             public List<KeyValuePair<uint, uint>> BasicBlocks { get; } = new List<KeyValuePair<uint, uint>>();
+
+            /// <summary>Normal compression: the LZX window, and the first block's size and SHA-1.</summary>
+            public uint WindowSize { get; set; }
+
+            public uint FirstBlockSize { get; set; }
+
+            public byte[] FirstBlockHash { get; set; }
+
+            /// <summary>Size of the loaded image.</summary>
+            public uint ImageSize { get; set; }
 
             public List<XexResource> Resources { get; } = new List<XexResource>();
 
@@ -98,6 +107,13 @@ namespace QuiverLibrary.Core.Achievements
                                 header.BasicBlocks.Add(new KeyValuePair<uint, uint>(U32(file, block), U32(file, block + 4)));
                             }
                         }
+                        else if (header.Compression == CompressionNormal)
+                        {
+                            header.WindowSize = U32(file, (int)value + 8);
+                            header.FirstBlockSize = U32(file, (int)value + 12);
+                            header.FirstBlockHash = new byte[20];
+                            Array.Copy(file, (int)value + 16, header.FirstBlockHash, 0, 20);
+                        }
 
                         break;
                     case KeyResourceInfo:
@@ -118,6 +134,7 @@ namespace QuiverLibrary.Core.Achievements
             }
 
             var security = (int)header.SecurityOffset;
+            header.ImageSize = U32(file, security + 0x4);
             header.BaseAddress = baseAddress ?? U32(file, security + 0x110);
             header.EncryptedKey = new byte[16];
             Array.Copy(file, security + 0x150, header.EncryptedKey, 0, 16);
@@ -126,7 +143,7 @@ namespace QuiverLibrary.Core.Achievements
 
         /// <summary>
         /// The named resource's bytes (case-insensitive name); null when there is no such resource. Throws
-        /// <see cref="NotSupportedException"/> for the LZX compression and <see cref="InvalidDataException"/> when the
+        /// <see cref="NotSupportedException"/> for an unknown compression (a title update's patch) and <see cref="InvalidDataException"/> when the
         /// image can't be read.
         /// </summary>
         public static byte[] ReadResource(byte[] file, string name)
@@ -138,9 +155,9 @@ namespace QuiverLibrary.Core.Achievements
                 return null;
             }
 
-            if (header.Compression != CompressionNone && header.Compression != CompressionBasic)
+            if (header.Compression > CompressionNormal)
             {
-                throw new NotSupportedException($"XEX compression {header.Compression} (LZX) is not supported yet.");
+                throw new NotSupportedException($"XEX compression {header.Compression} is not supported.");
             }
 
             var start = resource.Address - header.BaseAddress;
@@ -148,7 +165,7 @@ namespace QuiverLibrary.Core.Achievements
             {
                 var image = ReadImage(file, header, key);
                 // A wrong key gives noise: the image is a PE ("MZ").
-                if (image.Length >= 2 && image[0] == (byte)'M' && image[1] == (byte)'Z' && start + resource.Size <= image.Length)
+                if (image != null && image.Length >= 2 && image[0] == (byte)'M' && image[1] == (byte)'Z' && start + resource.Size <= image.Length)
                 {
                     var bytes = new byte[resource.Size];
                     Array.Copy(image, start, bytes, 0, resource.Size);
@@ -159,7 +176,8 @@ namespace QuiverLibrary.Core.Achievements
             throw new InvalidDataException("The XEX image could not be decrypted.");
         }
 
-        /// <summary>The loaded image: decrypted (with <paramref name="key"/> when encrypted) and with the zero runs back.</summary>
+        /// <summary>The loaded image: decrypted (with <paramref name="key"/> when encrypted) and decompressed; null when the key is
+        /// wrong (only the LZX blocks tell, by their hash).</summary>
         private static byte[] ReadImage(byte[] file, Header header, byte[] key)
         {
             var dataLength = file.Length - (int)header.HeaderSize;
@@ -173,6 +191,11 @@ namespace QuiverLibrary.Core.Achievements
             if (header.Compression == CompressionNone)
             {
                 return data;
+            }
+
+            if (header.Compression == CompressionNormal)
+            {
+                return ReadNormal(data, header);
             }
 
             long total = 0;
@@ -192,6 +215,77 @@ namespace QuiverLibrary.Core.Achievements
             }
 
             return image;
+        }
+
+        /// <summary>
+        /// "Normal" compression: a chain of blocks, each starting with the next one's size and SHA-1 and followed by
+        /// chunks (16-bit size + data, a zero size ends them), which together are one LZX stream.
+        /// </summary>
+        private static byte[] ReadNormal(byte[] data, Header header)
+        {
+            const uint maxImage = 0x10000000; // 256 MB: the console has 512 MB in all
+            if (header.ImageSize > maxImage)
+            {
+                throw new InvalidDataException("Bad XEX image size.");
+            }
+
+            using (var stream = new MemoryStream(data.Length))
+            using (var sha1 = SHA1.Create())
+            {
+                long at = 0;
+                long size = header.FirstBlockSize;
+                var hash = header.FirstBlockHash;
+                while (size != 0)
+                {
+                    var end = at + size;
+                    if (size < 24 || end > data.Length || !SameBytes(sha1.ComputeHash(data, (int)at, (int)size), hash))
+                    {
+                        if (at == 0)
+                        {
+                            return null;
+                        }
+
+                        throw new InvalidDataException("Damaged XEX block.");
+                    }
+
+                    size = U32(data, (int)at);
+                    Array.Copy(data, at + 4, hash = new byte[20], 0, 20);
+                    for (at += 24; at + 2 <= end;)
+                    {
+                        var chunk = U16(data, (int)at);
+                        at += 2;
+                        if (chunk == 0)
+                        {
+                            break;
+                        }
+
+                        if (at + chunk > end)
+                        {
+                            throw new InvalidDataException("Damaged XEX block.");
+                        }
+
+                        stream.Write(data, (int)at, chunk);
+                        at += chunk;
+                    }
+
+                    at = end;
+                }
+
+                return Lzx.Decompress(stream.ToArray(), (int)header.WindowSize, (int)header.ImageSize);
+            }
+        }
+
+        private static bool SameBytes(byte[] a, byte[] b)
+        {
+            for (var i = 0; i < a.Length; i++)
+            {
+                if (a[i] != b[i])
+                {
+                    return false;
+                }
+            }
+
+            return a.Length == b.Length;
         }
 
         /// <summary>The image's key: the header's key decrypted with the console key (AES-128, one block).</summary>

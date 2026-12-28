@@ -35,6 +35,7 @@ namespace QuiverLibrary.Core.Achievements
         public const string PluginGuid = "e6aad2c9-6e06-4d8d-ac55-ac3b252b5f7b";
 
         private const string CustomPrefix = "custom:";
+        private const string RetroAchievements = "RetroAchievements";
 
         /// <summary>The CSV's columns that this extension fills in; the others stay as the player leaves them.</summary>
         private static readonly string[][] Columns =
@@ -53,10 +54,12 @@ namespace QuiverLibrary.Core.Achievements
         private readonly object _store;
         private readonly object _data;
         private readonly object _sync;
+        private readonly object _cache;
         private readonly MethodInfo _tryLoad;
         private readonly MethodInfo _update;
         private readonly MethodInfo _getAchievements;
         private readonly MethodInfo _syncGame;
+        private readonly MethodInfo _removeGameData;
         private readonly object _syncReason;
         private readonly PropertyInfo _linkedFile;
 
@@ -65,7 +68,8 @@ namespace QuiverLibrary.Core.Achievements
             _store = Get(plugin, "GameCustomDataStore");
             _data = Get(plugin, "AchievementDataService");
             _sync = Get(plugin, "LinkedFileSyncService");
-            if (_store == null || _data == null || _sync == null)
+            _cache = Get(plugin, "CacheManager");
+            if (_store == null || _data == null || _sync == null || _cache == null)
             {
                 throw new NotSupportedException("Playnite Achievements has not finished starting.");
             }
@@ -76,6 +80,7 @@ namespace QuiverLibrary.Core.Achievements
             _update = Method(_store, "Update", p => p.Length == 3 && p[0] == typeof(Guid) && p[1] == mutate && p[2] == typeof(bool));
             _getAchievements = Method(_data, "GetGameAchievementData", p => p.Length == 1 && p[0] == typeof(Guid));
             _syncGame = Method(_sync, "SyncGame", p => p.Length == 2 && p[0] == typeof(Guid) && p[1].IsEnum);
+            _removeGameData = Method(_cache, "RemoveGameData", p => p.Length == 1 && p[0] == typeof(Guid));
             _syncReason = EnumValue(_syncGame.GetParameters()[1].ParameterType, "Refresh");
             _linkedFile = Property(record, "LinkedFile");
             foreach (var name in new[] { "ManualLink", "ProviderOverride", "RetroAchievementsGameIdOverride", "CustomAchievements" })
@@ -103,13 +108,23 @@ namespace QuiverLibrary.Core.Achievements
         /// </summary>
         /// <param name="ids">The ids in the CSV.</param>
         /// <param name="linkedBefore">This extension already linked the game once.</param>
-        public AchievementsLinkResult Link(Guid gameId, string csvPath, IEnumerable<string> ids, bool linkedBefore)
+        /// <param name="replaceNameMatch">
+        /// Remove the RetroAchievements set found by the game's name: the original console game's, which a recomp doesn't
+        /// unlock. Only for a game with a platform RetroAchievements doesn't know, or it would find the set again. A set
+        /// the player chose stays.
+        /// </param>
+        public AchievementsLinkResult Link(Guid gameId, string csvPath, IEnumerable<string> ids, bool linkedBefore, bool replaceNameMatch = false)
         {
             var record = Load(gameId);
             var link = record == null ? null : _linkedFile.GetValue(record);
             if (link != null)
             {
                 var path = Get(link, "FilePath") as string;
+                if (replaceNameMatch && IsOwnCsv(path) && !ChosenByPlayer(record))
+                {
+                    RemoveNameMatch(gameId);
+                }
+
                 if (string.Equals(path, csvPath, StringComparison.OrdinalIgnoreCase))
                 {
                     return AchievementsLinkResult.AlreadyLinked;
@@ -137,7 +152,17 @@ namespace QuiverLibrary.Core.Achievements
                 return AchievementsLinkResult.RemovedByPlayer;
             }
 
-            if (HasOtherAchievements(gameId, record, new HashSet<string>(ids, StringComparer.OrdinalIgnoreCase)))
+            if (ChosenByPlayer(record) || HasOtherCustom(record, new HashSet<string>(ids, StringComparer.OrdinalIgnoreCase)))
+            {
+                return AchievementsLinkResult.OtherAchievements;
+            }
+
+            if (replaceNameMatch)
+            {
+                RemoveNameMatch(gameId);
+            }
+
+            if (ProviderOf(gameId) != null)
             {
                 return AchievementsLinkResult.OtherAchievements;
             }
@@ -173,23 +198,33 @@ namespace QuiverLibrary.Core.Achievements
                    path.IndexOf(Path.Combine(PluginIdentity.LibraryPluginGuid, "achievements") + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) >= 0;
         }
 
-        private bool HasOtherAchievements(Guid gameId, object record, HashSet<string> ids)
+        private static bool ChosenByPlayer(object record)
         {
-            if (record != null)
-            {
-                if (Get(record, "ManualLink") != null || Get(record, "ProviderOverride") != null || Get(record, "RetroAchievementsGameIdOverride") != null)
-                {
-                    return true;
-                }
+            return record != null &&
+                   (Get(record, "ManualLink") != null || Get(record, "ProviderOverride") != null || Get(record, "RetroAchievementsGameIdOverride") != null);
+        }
 
-                if (Items(Get(record, "CustomAchievements")).Any(a => !ids.Contains(WithoutPrefix(Get(a, "Id") as string))))
-                {
-                    return true;
-                }
-            }
+        private static bool HasOtherCustom(object record, HashSet<string> ids)
+        {
+            return record != null && Items(Get(record, "CustomAchievements")).Any(a => !ids.Contains(WithoutPrefix(Get(a, "Id") as string)));
+        }
 
+        /// <summary>The provider that gave the game achievements ("" when it has no name); null when none did.</summary>
+        private string ProviderOf(Guid gameId)
+        {
             var data = _getAchievements.Invoke(_data, new object[] { gameId });
-            return data != null && Items(Get(data, "Achievements")).Any(a => !(bool)Get(a, "IsCustom"));
+            return data != null && Items(Get(data, "Achievements")).Any(a => !(bool)Get(a, "IsCustom"))
+                ? Get(data, "ProviderKey") as string ?? ""
+                : null;
+        }
+
+        /// <summary>Only what Playnite Achievements keeps of the provider; the player's account isn't touched.</summary>
+        private void RemoveNameMatch(Guid gameId)
+        {
+            if (string.Equals(ProviderOf(gameId), RetroAchievements, StringComparison.OrdinalIgnoreCase))
+            {
+                _removeGameData.Invoke(_cache, new object[] { gameId });
+            }
         }
 
         private object NewLink(string csvPath)
