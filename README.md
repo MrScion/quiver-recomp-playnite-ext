@@ -213,6 +213,12 @@ Achievements extension knows none of these games. What the extension does today
 
 ## Changelog
 
+**0.4.17**
+- Save folders of six more games, for **Open saves folder** and the Ludusavi backups: Mario Kart DS, Super Mario World,
+  Heavenly Sword, Paper Mario: Color Splash, Capcom Fighting Jam and Metroid: Samus Returns.
+- Saves now also found in Mario Kart Wii when the game is set up in the games folder, in Twilight Princess (Dusklight)
+  in portable mode, and in Super Paper Mario with the European disc. Until now, those saves were not backed up.
+
 **0.4.16**
 - Experimental achievements setting: no unlocked achievement is lost. Playnite keeps what was unlocked, always with
   the first date, and gives it back to a ReXGlue recomp that was deleted and installed again. Until now, those

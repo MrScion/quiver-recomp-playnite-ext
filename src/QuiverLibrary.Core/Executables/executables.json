@@ -288,8 +288,8 @@
         { "name": "Setup", "file": "WiiCompiled-Setup.exe" }
       ],
       "reviewed": true,
-      "source": "README: the backend is command-line only; Wheel Wizard is the wrapper that installs, updates and launches it. WiiCompiled-Setup.exe is the setup tool. User data: runtime/include/runtime_config.h: portable.txt must sit in the game's install root, which its setup creates outside Quiver's folder.",
-      "userData": { "portable": "none", "appData": "%LOCALAPPDATA%\\WiiCompiled" }
+      "source": "README: the backend is command-line only; Wheel Wizard is the wrapper that installs, updates and launches it. WiiCompiled-Setup.exe is the setup tool. User data: runtime/include/runtime_config.h: portable.txt must sit in the game's install root, which its setup creates outside Quiver's folder. Saves of a game set up in the games folder: UserData\\NAND\\title, seen in a played install (2026-12-28).",
+      "userData": { "portable": "none", "appData": "%LOCALAPPDATA%\\WiiCompiled", "local": "{GamesDir}\\Mario Kart Wii\\UserData", "saves": "NAND\\title" }
     },
     {
       "name": "P.T.",
@@ -614,8 +614,8 @@
       "name": "The Legend of Zelda: Twilight Princess",
       "repository": "TwilitRealm/dusklight",
       "reviewed": true,
-      "source": "User data: Seen on a machine that played it; no portable mode found (not verified). Achievements: data\\achievements.json seen in an install (2026-10-29): one object per achievement id with progress and unlocked; names, descriptions and unlock dates not in that file.",
-      "userData": { "portable": "none", "appData": "%APPDATA%\\TwilitRealm\\Dusklight" },
+      "source": "User data: Seen on a machine that played it; portable mode seen in an install (2026-12-28): data_location.json with \"mode\": \"portable\", data in data\\ and the memory card in data\\<region>\\. Achievements: data\\achievements.json seen in an install (2026-10-29): one object per achievement id with progress and unlocked; names, descriptions and unlock dates not in that file.",
+      "userData": { "portable": "none", "appData": "%APPDATA%\\TwilitRealm\\Dusklight", "local": "data", "saves": "EUR;USA;JAP;JPN;achievements.json;config.json" },
       "achievements": { "kind": "custom", "file": "data\\achievements.json" }
     },
     {
@@ -654,8 +654,8 @@
       "name": "Super Paper Mario",
       "repository": "josiahg2502-glitch/NewSuperPaperBros",
       "reviewed": true,
-      "source": "User data: engine\\UserData (Dolphin layout; texture_replacements is large), saves in NAND\\, seen in a played install (2026-10-28).",
-      "userData": { "portable": "builtin", "local": "engine\\UserData", "saves": "NAND" }
+      "source": "User data: engine\\UserData (Dolphin layout; texture_replacements is large), saves in NAND\\, seen in a played install (2026-10-28); with the European disc in Saves\\<id>\\NAND (2026-12-23).",
+      "userData": { "portable": "builtin", "local": "engine\\UserData", "saves": "NAND;Saves" }
     },
     {
       "name": "Spider-Man: Edge of Time",
@@ -1101,7 +1101,8 @@
       "repository": "AlonsoTlol/DS-Kart-Recompiled",
       "play": { "file": "Launcher.exe" },
       "reviewed": true,
-      "source": "README.txt: Launcher.exe prepares the game the first time (downloads Python and the compiler, translates the ROM, European AMCP) and updates itself ('Update' keeps the ROM, settings and save). User data: the launcher names the save partida.sav; not prepared yet in the install seen.",
+      "source": "README.txt: Launcher.exe prepares the game the first time (downloads Python and the compiler, translates the ROM, European AMCP) and updates itself ('Update' keeps the ROM, settings and save). User data: the launcher names the save partida.sav, beside the program (seen in an install, 2026-12-28).",
+      "userData": { "portable": "builtin", "local": "", "saves": "*.sav" },
       "achievements": { "kind": "none" },
       "setup": { "kind": "builder", "notes": "README.txt: the launcher says when there is a new version; its 'Update' keeps the ROM, settings and save." }
     },
@@ -1869,6 +1870,41 @@
       "source": "README and suite/README.md (suite-v0.1.2): PhantomTracks.exe runs both DS Zelda games and replaces the retired PhantomHourglass.exe, which an update leaves in the folder. --game ph|st --start starts the game at its title screen; engine/launcher/pc_suite_main.cpp: it builds it first when an update needs it, waits for it, and opens the launcher on that game when no ROM is installed (there 'Import existing' copies the ROM, saves and settings of the retired app from %APPDATA%\\PH-Recomp\\PhantomHourglass or %APPDATA%\\ST-Recomp\\SpiritTracks). User data: data\\ beside the program with portable.txt, else %APPDATA%\\PhantomTracks; saves and states in games\\ph and games\\st. The folder is PhantomHourglassRecomp when installed before the project was renamed, else PhantomTracks.",
       "userData": { "portable": "portable.txt", "appData": "%APPDATA%\\PhantomTracks", "local": "data", "saves": "games\\ph\\saves;games\\ph\\states;games\\ph\\settings.ini;games\\st\\saves;games\\st\\states;games\\st\\settings.ini;shared.ini" },
       "achievements": { "kind": "none" }
+    },
+    {
+      "name": "Super Mario World",
+      "repository": "mstan/SuperMarioWorldRecomp",
+      "reviewed": true,
+      "source": "User data: saves\\ beside the program, seen in an install (2026-12-28).",
+      "userData": { "portable": "builtin", "local": "", "saves": "saves" }
+    },
+    {
+      "name": "Heavenly Sword",
+      "folderName": "HeavenlySword-HeavenlySwordRecomp",
+      "reviewed": true,
+      "source": "User data: PS3 layout, HeavenlySword\\play\\gamedata\\dev_hdd0\\home, seen in an install (2026-12-28).",
+      "userData": { "portable": "builtin", "local": "HeavenlySword\\play\\gamedata\\dev_hdd0", "saves": "home" }
+    },
+    {
+      "name": "Paper Mario: Color Splash",
+      "folderName": "PaperMarioColorSplash-PaintSplash",
+      "reviewed": true,
+      "source": "User data: portable\\data\\save (portable\\data\\game is the game), seen in an install (2026-12-28).",
+      "userData": { "portable": "builtin", "local": "portable\\data", "saves": "save" }
+    },
+    {
+      "name": "Capcom Fighting Jam",
+      "folderName": "CapcomFightingJam-CapcomFightingJamArcadeAndPS2ProgramSource",
+      "reviewed": true,
+      "source": "User data: cfj_memcard1.ps2 beside the program (memcard in cfj.cfg), seen in an install (2026-12-28).",
+      "userData": { "portable": "builtin", "local": "", "saves": "cfj_memcard*.ps2" }
+    },
+    {
+      "name": "Metroid: Samus Returns",
+      "folderName": "MetroidSamusReturns-Msr2ds",
+      "reviewed": true,
+      "source": "User data: user\\native-save, seen in an install (2026-12-28).",
+      "userData": { "portable": "builtin", "local": "user", "saves": "native-save" }
     }
   ]
 }
