@@ -87,9 +87,14 @@ namespace QuiverLibrary.Core.Achievements
         /// </summary>
         public static List<RecompAchievement> Read(string tomlPath, string appDir, AchievementReadOptions options)
         {
+            return Read(tomlPath, Path.GetFileNameWithoutExtension(tomlPath), appDir, options);
+        }
+
+        /// <param name="tomlPath">Null before the first unlock: every achievement is locked.</param>
+        public static List<RecompAchievement> Read(string tomlPath, string titleId, string appDir, AchievementReadOptions options)
+        {
             options = options ?? new AchievementReadOptions();
-            var unlocks = ReadUnlocks(tomlPath);
-            var titleId = Path.GetFileNameWithoutExtension(tomlPath);
+            var unlocks = tomlPath == null ? new Dictionary<int, DateTime?>() : ReadUnlocks(tomlPath);
             var fromGame = FromGame(appDir, titleId, options);
             if (fromGame != null)
             {

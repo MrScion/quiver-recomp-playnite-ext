@@ -596,6 +596,11 @@ namespace QuiverLibrary.Playnite
                 StartGamepadExit(game, args.StartedProcessId, settings);
             }
 
+            if (settings.AchievementsExport)
+            {
+                StartAchievementsWatch(game);
+            }
+
             if (!settings.SyncLastPlayed)
             {
                 return;
@@ -628,6 +633,7 @@ namespace QuiverLibrary.Playnite
             if (game != null)
             {
                 StopGamepadExit(game.Id);
+                StopAchievementsWatch(game.Id);
             }
 
             if (game == null || game.PluginId != Id || !LoadSettings().AchievementsExport)
@@ -641,12 +647,72 @@ namespace QuiverLibrary.Playnite
                 var achievements = state == null ? null : LoadExecutables().FindAchievements(state.App);
                 if (state != null && state.IsInstalled && RecompAchievements.CanRead(achievements))
                 {
-                    WriteAchievementsCsv(game, state.InstallDirectory, achievements, out _);
+                    var path = WriteAchievementsCsv(game, state.InstallDirectory, achievements, out _);
+                    if (path != null)
+                    {
+                        SyncAchievements(game, path);
+                    }
                 }
             }
             catch (Exception e)
             {
                 Logger.Error(e, $"Cannot update the achievements CSV of {game.Name}.");
+            }
+        }
+
+        /// <summary>A library update and a running game may write the same CSV.</summary>
+        private readonly object _achievementsCsv = new object();
+
+        private readonly Dictionary<Guid, AchievementsFileWatcher> _achievementsWatches = new Dictionary<Guid, AchievementsFileWatcher>();
+
+        /// <summary>
+        /// Rewrites the achievements CSV (experimental) now and each time the game saves an unlock, so Playnite
+        /// Achievements, with that CSV as the game's linked file, shows it while playing.
+        /// </summary>
+        private void StartAchievementsWatch(Game game)
+        {
+            try
+            {
+                var state = GetAppState(game.GameId);
+                var info = state == null ? null : LoadExecutables().FindAchievements(state.App);
+                if (state == null || !state.IsInstalled || !RecompAchievements.CanRead(info))
+                {
+                    return;
+                }
+
+                var watcher = new AchievementsFileWatcher(
+                    state.InstallDirectory,
+                    info,
+                    () => WriteAchievementsCsv(game, state.InstallDirectory, info, out _),
+                    e => Logger.Warn(e, $"Cannot update the achievements CSV of {game.Name} while it runs."));
+                lock (_achievementsWatches)
+                {
+                    if (_achievementsWatches.TryGetValue(game.Id, out var old))
+                    {
+                        old.Dispose();
+                    }
+
+                    _achievementsWatches[game.Id] = watcher;
+                }
+
+                WriteAchievementsCsv(game, state.InstallDirectory, info, out _);
+                watcher.Start();
+            }
+            catch (Exception e)
+            {
+                Logger.Error(e, $"Cannot watch the achievements of {game.Name}.");
+            }
+        }
+
+        private void StopAchievementsWatch(Guid gameId)
+        {
+            lock (_achievementsWatches)
+            {
+                if (_achievementsWatches.TryGetValue(gameId, out var watcher))
+                {
+                    watcher.Dispose();
+                    _achievementsWatches.Remove(gameId);
+                }
             }
         }
 
@@ -1948,9 +2014,8 @@ namespace QuiverLibrary.Playnite
         }
 
         /// <summary>
-        /// Experimental, until Playnite Achievements offers a way for other extensions: writes the app's
-        /// achievements as a CSV that the player imports in that extension's editor (also rewritten when
-        /// the game stops, see <see cref="OnGameStopped"/>).
+        /// Experimental: writes the app's achievements as a CSV and shows where, for linking it by hand in Playnite
+        /// Achievements when <see cref="OnLibraryUpdated"/> doesn't.
         /// </summary>
         private void ExportAchievements(Game game, string appDir, AchievementsInfo info)
         {
@@ -2097,7 +2162,14 @@ namespace QuiverLibrary.Playnite
             var folder = Path.Combine(GetPluginUserDataPath(), "achievements");
             Directory.CreateDirectory(folder);
             var path = Path.Combine(folder, fileName);
-            File.WriteAllText(path, PlayniteAchievementsCsv.Build(achievements), new UTF8Encoding(true));
+            lock (_achievementsCsv)
+            {
+                if (!PlayniteAchievementsCsv.WriteIfChanged(path, PlayniteAchievementsCsv.Build(achievements)))
+                {
+                    return path;
+                }
+            }
+
             Logger.Info($"Wrote {achievements.Count} achievements of {game.Name} ({achievements.Count(a => a.Unlocked)} unlocked) to {path}.");
             return path;
         }

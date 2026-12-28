@@ -1,13 +1,14 @@
 using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
 using System.Linq;
 using System.Text;
 
 namespace QuiverLibrary.Core.Achievements
 {
     /// <summary>
-    /// The CSV that the Playnite Achievements extension imports as a game's custom achievements
-    /// (its editor's CSV import; header and formats from its <c>CustomAchievementCsvFormat</c>, v4.1.1).
+    /// The CSV that the Playnite Achievements extension reads as a game's linked file (since its 4.3.0), or imports as
+    /// its custom achievements (header and formats from its <c>CustomAchievementCsvFormat</c>).
     /// Unlock times are local, as it reads them.
     /// </summary>
     public static class PlayniteAchievementsCsv
@@ -42,6 +43,31 @@ namespace QuiverLibrary.Core.Achievements
             }
 
             return text.ToString();
+        }
+
+        /// <summary>
+        /// Writes the CSV only when it differs, and in one step: Playnite Achievements reads it while the game runs and
+        /// must not find it half-written. False when it already was the same.
+        /// </summary>
+        public static bool WriteIfChanged(string path, string csv)
+        {
+            if (File.Exists(path) && File.ReadAllText(path) == csv)
+            {
+                return false;
+            }
+
+            var temp = path + ".tmp";
+            File.WriteAllText(temp, csv, new UTF8Encoding(true));
+            if (File.Exists(path))
+            {
+                File.Replace(temp, path, null);
+            }
+            else
+            {
+                File.Move(temp, path);
+            }
+
+            return true;
         }
 
         private static string Escape(string value)

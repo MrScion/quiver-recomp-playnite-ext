@@ -117,7 +117,11 @@ namespace QuiverLibrary.Core.Achievements
             var file = FindFile(appDir, info);
             if (file == null)
             {
-                return null;
+                // Nothing unlocked yet: the game itself still says which achievements there are.
+                var titleId = info.Kind == AchievementsInfo.ReXGlue ? Path.GetFileNameWithoutExtension(info.File.Split(';')[0].Trim().Split('\\', '/').Last()) : null;
+                return string.IsNullOrEmpty(titleId) || titleId.IndexOfAny(new[] { '*', '?' }) >= 0 || string.IsNullOrWhiteSpace(appDir)
+                    ? null
+                    : ReXGlueAchievements.Read(null, titleId, appDir, options);
             }
 
             switch (info.Kind)

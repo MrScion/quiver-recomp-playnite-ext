@@ -60,16 +60,17 @@ its installer) and with Quiver Launcher 3.
   and AppData), and adds it once to Ludusavi's `config.yaml` (keeping `config.yaml.bak`).
   The Ludusavi extension then backs them up when you close each game, to the folder set in
   its settings. Only games whose save folders are known are included.
-- **Achievements for Playnite Achievements** (setting, **experimental**, off by default; not
-  fully implemented yet): for the [Playnite Achievements](https://github.com/justin-delano/PlayniteAchievements)
-  extension, which can't read these games' achievements and has no way for other extensions
-  to add them. For the apps whose achievement files are understood (today only Bloodborne's
-  trophies), the game menu gets **Export achievements for Playnite Achievements**: it writes
-  a CSV with every achievement (name, description, trophy type, hidden, icon) and the
-  unlocked ones with their date, in the extension's data folder (`achievements\<game>.csv`),
-  and the CSV is rewritten every time the game closes. Import it yourself in Playnite
-  Achievements' achievement editor for that game, again after unlocking more (rows are
-  matched by ID, nothing is duplicated). See [Achievements](#achievements).
+- **Achievements in Playnite Achievements** (setting, **experimental**, off by default): shows the
+  achievements of these games in the [Playnite Achievements](https://github.com/justin-delano/PlayniteAchievements)
+  extension (4.3 or later), which announces the unlocks while you play. On every library
+  update, each installed game whose achievement file is understood gets a CSV with all its
+  achievements in the extension's data folder (`achievements\<game>.csv`), and that CSV is
+  set as the game's linked file in Playnite Achievements. While the game runs, the CSV follows
+  its unlocks. Games with another linked file, achievements of their own or a provider you
+  chose are left alone, and a link you remove isn't made again. Playnite Achievements has no
+  official way for other extensions to do this, so a future version may stop allowing it:
+  then use **Export achievements for Playnite Achievements** in the game menu and link the CSV
+  by hand (its achievement editor → **Link File**). See [Achievements](#achievements).
 - **Update**: main menu → **Recomps (Quiver Launcher) → Update all Quiver apps** opens Quiver
   Launcher 4, which updates its apps itself, or runs Quiver Launcher 3's `QuiverLauncher --update`.
 - Games that Quiver lists more than once (different ports of the same game) get the
@@ -182,11 +183,14 @@ Some recomps have achievements, but each keeps them its own way, and the Playnit
 Achievements extension knows none of these games. What the extension does today
 (**experimental**):
 
-- **Recorded in a file the extension can read** (Bloodborne: `CUSA00207\trophies.txt`, with
-  the full list and icons in `trophy_cache\`): exported as a CSV for Playnite Achievements,
-  see the setting above. Sonic Unleashed, Super Mario 64 (Ghostship), F-Zero X (G-Diffuser)
-  and Twilight Princess (Dusklight) also record theirs in a file, already listed in
-  `executables.json`; their export will follow (some don't store the achievement names).
+- **Recorded in a file the extension can read**: linked in Playnite Achievements, see the
+  setting above. Bloodborne (`CUSA00207\trophies.txt`, with the full list and icons in
+  `trophy_cache\`) and the ReXGlue ports of Xbox 360 games that `executables.json` marks as
+  `rexglue` (Spider-Man: Edge of Time, NeverDead, The Darkness...). The names, points and icons
+  of the ReXGlue ones come from the game's own `default.xex`; when it can't be read yet (LZX
+  compression) they are listed as "Achievement N". Sonic Unleashed, Super Mario 64
+  (Ghostship), F-Zero X (G-Diffuser) and Twilight Princess (Dusklight) also record theirs in a
+  file, already listed in `executables.json`, but not read yet.
 - **RetroAchievements built in** (Silent Hill; also The Minish Cap, not checked again): the
   unlocks go to your RetroAchievements account. In Playnite Achievements, set the game's
   provider to RetroAchievements and its game ID by hand (Silent Hill **11252**, The Minish
@@ -194,10 +198,17 @@ Achievements extension knows none of these games. What the extension does today
   these games, so Playnite Achievements allows that override. Log in to RetroAchievements
   inside the port so it can unlock them. Other recomps of games that have a
   RetroAchievements set don't report to it, so playing them unlocks nothing there.
-- **No local file**: the ReXGlue ports checked so far leave no achievement file, and Dead
-  Rising 2 (Case Zero / Case West) sends them to a XenonLive account.
+- **No local file**: Dead Rising 2 (Case Zero / Case West) sends them to a XenonLive account.
 
 ## Changelog
+
+**0.4.14**
+- Experimental achievements setting: they now reach Playnite Achievements (4.3 or later) by themselves. Every library
+  update links each game's CSV there, and the CSV follows the unlocks while you play, so they are announced at once.
+  Before, you had to import the CSV by hand after each session. Games linked or set up by you are not changed.
+- ReXGlue games list all their achievements before the first unlock.
+- Hyrule Warriors: Age of Calamity: new location of the game and its saves since its version 0.3
+  (`dist\windows\AoC-Recomp.exe`). With an older version, update it or choose its program from the game's menu.
 
 **0.4.13**
 - Fixed a game that was in Playnite twice when its folder's name in Quiver changed only in upper or lower case: one of

@@ -5,6 +5,7 @@ using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
 using QuiverLibrary.Core.Achievements;
+using QuiverLibrary.Core.Executables;
 using QuiverLibrary.Core.Tests.TestSupport;
 using Xunit;
 
@@ -224,6 +225,25 @@ namespace QuiverLibrary.Core.Tests
                 // Read again from the cache, without the game's program.
                 File.Delete(temp.Combine(@"App\game\Default.xex"));
                 Assert.Equal("La suerte de Parker", ReXGlueAchievements.Read(toml, temp.Combine("App"), options)[0].Name);
+            }
+        }
+
+        [Fact]
+        public void ReXGlue_BeforeTheFirstUnlock_ListsTheGamesAchievementsLocked()
+        {
+            using (var temp = new TempDirectory())
+            {
+                File.WriteAllBytes(temp.WriteFile(@"App\game\Default.xex", "x"), BuildXex(BuildXdbf(), "415608B2"));
+                var info = new AchievementsInfo { Kind = AchievementsInfo.ReXGlue, File = @"profiles\default\achievements\415608B2.toml" };
+
+                var achievements = RecompAchievements.Read(temp.Combine("App"), info);
+
+                Assert.Equal(new[] { "55", "56" }, achievements.Select(a => a.Id));
+                Assert.All(achievements, a => Assert.False(a.Unlocked));
+
+                // The title id isn't in the file's name: nothing to look for in the game.
+                info.File = @"achievements\*.toml";
+                Assert.Null(RecompAchievements.Read(temp.Combine("App"), info));
             }
         }
     }

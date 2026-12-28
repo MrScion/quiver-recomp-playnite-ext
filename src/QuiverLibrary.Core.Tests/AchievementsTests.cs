@@ -107,5 +107,59 @@ namespace QuiverLibrary.Core.Tests
             Assert.Equal("29,\"Father Gascoigne, the Hunter\",\"Say \"\"hi\"\"\",,bronze,true,,,,,true,2026-10-18 19:56:53,C:\\icons\\TROP029.PNG,", lines[1]);
             Assert.Equal("0,Bloodborne,\"Line one\nline two\",,platinum,false,,,,,false,,,", lines[2]);
         }
+
+        [Fact]
+        public void Csv_WriteIfChanged_WritesOnlyWhatDiffers_AndLeavesNoTemporaryFile()
+        {
+            using (var temp = new TempDirectory())
+            {
+                var path = temp.WriteFile("first.txt").Replace("first.txt", "game.csv");
+                Assert.True(PlayniteAchievementsCsv.WriteIfChanged(path, "ID\r\n1\r\n"));
+                Assert.False(PlayniteAchievementsCsv.WriteIfChanged(path, "ID\r\n1\r\n"));
+                Assert.True(PlayniteAchievementsCsv.WriteIfChanged(path, "ID\r\n1\r\n2\r\n"));
+                Assert.Equal("ID\r\n1\r\n2\r\n", System.IO.File.ReadAllText(path));
+                Assert.False(System.IO.File.Exists(path + ".tmp"));
+            }
+        }
+
+        [Fact]
+        public void FileWatcher_ReportsAFileThatAppearsOrChanges_OnceEach_AndRetriesAFailure()
+        {
+            using (var temp = new TempDirectory())
+            {
+                var app = temp.Combine("App");
+                var info = new AchievementsInfo { Kind = AchievementsInfo.ReXGlue, File = @"achievements\*.toml" };
+                var reports = 0;
+                var fail = false;
+                var failures = 0;
+                using (var watcher = new AchievementsFileWatcher(app, info, () =>
+                {
+                    if (fail)
+                    {
+                        throw new System.IO.IOException("in use");
+                    }
+
+                    reports++;
+                }, e => failures++))
+                {
+                    Assert.False(watcher.Check());
+                    temp.WriteFile(@"App\achievements\415608B2.toml", "[unlocked.1]\n", false);
+                    Assert.True(watcher.Check());
+                    Assert.False(watcher.Check());
+
+                    temp.WriteFile(@"App\achievements\415608B2.toml", "[unlocked.1]\n[unlocked.2]\n", false);
+                    fail = true;
+                    Assert.False(watcher.Check());
+                    fail = false;
+                    Assert.True(watcher.Check());
+                    Assert.Equal(2, reports);
+                    Assert.Equal(1, failures);
+
+                    watcher.Dispose();
+                    temp.WriteFile(@"App\achievements\415608B2.toml", "[unlocked.3]\n", false);
+                    Assert.False(watcher.Check());
+                }
+            }
+        }
     }
 }

@@ -72,9 +72,16 @@ namespace QuiverLibrary.Playnite.Settings
 
         /// <summary>
         /// Experimental: exports the achievements of the apps whose files are understood as a CSV for the
-        /// Playnite Achievements extension (game menu entry, rewritten when the game stops). Off by default.
+        /// Playnite Achievements extension, linked there on every library update and rewritten while the game runs.
+        /// Off by default.
         /// </summary>
         public bool AchievementsExport { get; set; }
+
+        /// <summary>
+        /// Folder names of the apps whose CSV was linked in Playnite Achievements once, so a link the player removes
+        /// isn't made again.
+        /// </summary>
+        public List<string> AchievementsLinked { get; set; } = new List<string>();
 
         /// <summary>
         /// Play program chosen from the game's menu, by app folder name: relative to the app
