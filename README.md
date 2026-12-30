@@ -213,6 +213,10 @@ Achievements extension knows none of these games. What the extension does today
 
 ## Changelog
 
+**0.4.19**
+- Crash Team Racing: Nitro-Fueled (OCTR): Play starts the game without the launcher's window; the launcher is still among
+  the game's other actions. Its saves are found in the new `data` folder, for **Open saves folder** and the Ludusavi backups.
+
 **0.4.18**
 - OpenGOAL: Jak and Daxter: The Precursor Legacy, Jak II and Jak 3 are now three games in Playnite, each with its own
   cover, play time and saves, and Play starts them without OpenGOAL Launcher. Only the ones set up in the launcher are

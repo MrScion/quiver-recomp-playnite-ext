@@ -515,6 +515,25 @@ namespace QuiverLibrary.Core.Tests
         }
 
         [Fact]
+        public void Plan_BundledNitroFueledEntry_StartsTheGameAndKeepsTheLauncher()
+        {
+            using (var temp = new TempDirectory())
+            {
+                const string exe = "Crash\u2122 Team Racing Nitro-Fueled.exe";
+                temp.WriteFile("Game\\" + exe, "");
+                var app = new QuiverApp { Name = "Crash Team Racing: Nitro-Fueled", FolderName = "CrashTeamRacingNitroFueled-CTRNitroFueledPC" };
+                var db = ExecutableDatabase.Load(null);
+                var plan = ExecutablePlanner.Plan(temp.Combine("Game"), db.Find(app));
+
+                Assert.Equal(temp.Combine("Game", exe), plan.Play.Path);
+                Assert.Equal("--launch", plan.Play.Arguments);
+                var launcher = Assert.Single(plan.Others);
+                Assert.True(string.IsNullOrEmpty(launcher.Arguments));
+                Assert.Equal("data\\user", db.FindUserData(app).Local);
+            }
+        }
+
+        [Fact]
         public void Plan_CrashOfTheTitansNotSetUpInItsLauncher_PlaysTheLauncher()
         {
             using (var temp = new TempDirectory())

@@ -1677,13 +1677,13 @@
       "name": "Crash Team Racing: Nitro-Fueled",
       "folderName": "CrashTeamRacingNitroFueled-CTRNitroFueledPC",
       "repository": "Ryu7w7/OCTR-NitroFueled-PC",
-      "play": { "file": "Crash* Team Racing Nitro-Fueled.exe" },
+      "play": { "file": "Crash* Team Racing Nitro-Fueled.exe", "arguments": "--launch" },
       "others": [
-        { "name": "Play without launcher", "file": "python\\python.exe", "arguments": "\"{AppDir}\\run.py\"" }
+        { "name": "Launcher", "file": "Crash* Team Racing Nitro-Fueled.exe" }
       ],
       "reviewed": true,
-      "source": "LEEME.txt (2026-12-18, project Ryu7w7/OCTR-NitroFueled-PC, which replaced GetLostIn's): 'Crash(TM) Team Racing Nitro-Fueled.exe' is the launcher (base game and update 1.21 folders, settings, JUGAR); launcher/launcher.cpp has no option to start the game straight away. Without the launcher: python\\python.exe run.py (console; the game language only from BB_LANGUAGE or bbport.ini game_language, not the launcher's launcher.ini language=20). Quiver 4 reinstalled the app in 'CrashTeamRacingNitroFueled-CTRNitroFueledPC (2)' and the dump folders CUSA13795 / CUSA13795-1.21 that launcher.ini names stayed in the old folder, which is gone: the launcher has to prepare the game again. User data: LEEME.txt: user\\ (saves, shader cache), backups\\; shadPS4 base: user\\savedata.",
-      "userData": { "portable": "builtin", "local": "user", "saves": "savedata" }
+      "source": "v0.9.14 (2026-12-28), launcher/windows/main.inc: --launch (also --play, --direct) starts the game with the launcher's saved settings, language and online bridge and without its window, and ends with the game; when the game is not prepared yet, the launcher opens as usual. LEEME.txt: the program is in app\\ and everything of the player's in data\\ (settings, saves, mods, cache), never touched by an update; an older install is moved there the first time. User data: data\\user\\savedata, seen in a played install (2026-12-30).",
+      "userData": { "portable": "builtin", "local": "data\\user", "saves": "savedata" }
     },
     {
       "name": "Shadow the Hedgehog (NukkoroRecomp)",
