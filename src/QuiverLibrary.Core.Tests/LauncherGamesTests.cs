@@ -149,5 +149,50 @@ namespace QuiverLibrary.Core.Tests
                 Assert.Null(saved.Games[0].FolderName);
             }
         }
+
+        [Fact]
+        public void ExtraGame_IsAddedNextToItsApp_WhichStaysAsItWas()
+        {
+            using (var temp = new TempDirectory())
+            {
+                const string folder = "FZeroGX-FZGXNative";
+                temp.WriteFile(@"data\library.json", "[{\"id\":\"k17\",\"slug\":\"f-zero-gx-fzgx-native\",\"overrides\":{\"tags\":[\"working\"]}}]", bom: false);
+                temp.WriteFile(@"data\catalog.json", "{\"k17\":{\"id\":\"k17\",\"name\":\"F-Zero GX\",\"projectName\":\"FZGX-Native\",\"launcher\":{\"folderName\":\"" + folder + "\"}}}", bom: false);
+                temp.WriteFile(@"data\installs.json", "{\"k17\":{\"folder\":\"" + folder + "\",\"version\":\"v0.2.6\",\"playTime\":987}}", bom: false);
+                temp.WriteFile(@"data\apps\" + folder + @"\make-fzero-gx.exe");
+                var database = ExecutableDatabase.Load(null);
+                var data = new QuiverV4LibraryData(temp.Combine("data")) { GamesOf = database.FindGames };
+
+                // Only the port's installer: nothing to add yet.
+                Assert.Equal(folder, Assert.Single(data.GetStates()).App.FolderName);
+
+                var exe = temp.WriteFile(@"data\apps\" + folder + @"\F-Zero GX (Europe)\F-Zero GX.exe");
+                var states = data.GetStates();
+                Assert.Equal(new[] { folder, folder + "|ax" }, states.Select(s => s.App.FolderName));
+                Assert.All(states, s => Assert.True(s.IsInstalled));
+
+                var gx = states[0];
+                Assert.Null(gx.App.GameKey);
+                Assert.False(gx.App.IsExtraGame);
+                Assert.Equal("v0.2.6", gx.Version);
+                Assert.NotEqual(0UL, gx.PlayTime);
+                var gxPlan = ExecutablePlanner.Plan(gx.InstallDirectory, database.Find(gx.App));
+                Assert.Equal(exe, gxPlan.Play.Path);
+                Assert.Empty(gxPlan.Play.Environment);
+
+                var ax = states[1];
+                Assert.Equal("F-Zero AX", ax.App.Name);
+                Assert.True(ax.App.IsExtraGame);
+                Assert.Equal(0UL, ax.PlayTime);
+                var axPlan = ExecutablePlanner.Plan(ax.InstallDirectory, database.Find(ax.App));
+                Assert.Equal(exe, axPlan.Play.Path);
+                Assert.Equal("1", axPlan.Play.Environment["FZGX_AX"]);
+                Assert.Equal(database.FindUserData(gx.App).AppData, database.FindUserData(ax.App).AppData);
+                Assert.NotNull(data.FindApp(folder));
+
+                // A game of a launcher still takes its place.
+                Assert.DoesNotContain(database.FindGames(new QuiverApp { FolderName = Launcher }), g => g.GamesAreExtra);
+            }
+        }
     }
 }

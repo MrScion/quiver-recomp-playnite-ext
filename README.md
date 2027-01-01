@@ -213,6 +213,14 @@ Achievements extension knows none of these games. What the extension does today
 
 ## Changelog
 
+**0.4.22**
+- F-Zero AX, the arcade game inside F-Zero GX (FZGX-Native), is a game of its own in Playnite, with its own cover and play
+  time, and Play opens it after the logos, with no menu. F-Zero GX stays as it was. They share their save, as in the port, and are
+  installed, updated and uninstalled together. Needs FZGX-Native 0.2.4 or later.
+- Dead Rising 2: Case Zero (Case Zero Recomp Forward): Play starts the game without its start window, and its saves are
+  found in the Saved Games folder.
+- Executables database: with `gamesAreExtra`, the `games` of an app are added next to it instead of taking its place.
+
 **0.4.21**
 - Stunt Race FX (Remastered): Play starts v1.3 and later, which no longer have a Builder. Its saves are found in `save`.
 - Super Mario Galaxy (Nebula): Play starts v2, and its saves are found in the new `data` folder.

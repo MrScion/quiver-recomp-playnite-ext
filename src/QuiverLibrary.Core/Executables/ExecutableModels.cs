@@ -100,6 +100,13 @@ namespace QuiverLibrary.Core.Executables
         public string CatalogGame { get; set; }
 
         /// <summary>
+        /// <see cref="Games"/> are more games inside the app's own one (F-Zero AX in F-Zero GX), not the games of a launcher:
+        /// the app stays in Playnite as it is, and the ones that are set up are added next to it.
+        /// </summary>
+        [DataMember(Name = "gamesAreExtra", Order = 17, EmitDefaultValue = false)]
+        public bool GamesAreExtra { get; set; }
+
+        /// <summary>
         /// <see cref="Games"/> as entries that can be matched to an app: with the launcher's folder name, repository and
         /// reviewed mark. Only items with a key, a name, a play program and a <see cref="SetupInfo.Built"/>.
         /// </summary>
@@ -119,6 +126,7 @@ namespace QuiverLibrary.Core.Executables
                 entry.Repository = Repository;
                 entry.Reviewed = Reviewed;
                 entry.Games = null;
+                entry.GamesAreExtra = GamesAreExtra;
                 entries.Add(entry);
             }
 

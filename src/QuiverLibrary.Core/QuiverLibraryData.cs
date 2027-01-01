@@ -94,7 +94,8 @@ namespace QuiverLibrary.Core
 
         /// <summary>
         /// The games an app is split into (<see cref="Executables.ExecutableDatabase.FindGames"/>). When it is installed and
-        /// any of them is set up in its folder, <see cref="LoadApps"/> lists them instead of the app.
+        /// any of them is set up in its folder, <see cref="LoadApps"/> lists them instead of the app, or after it when they are
+        /// extra ones (<see cref="Executables.ExecutableEntry.GamesAreExtra"/>).
         /// </summary>
         public Func<QuiverApp, List<Executables.ExecutableEntry>> GamesOf { get; set; }
 
@@ -165,7 +166,8 @@ namespace QuiverLibrary.Core
                 return null;
             }
 
-            return entries.Select(e =>
+            var extra = entries[0].GamesAreExtra;
+            var games = entries.Where(e => !extra || Executables.ExecutablePlanner.IsBuilt(state.InstallDirectory, e.Setup.Built)).Select(e =>
             {
                 string cover = null;
                 if (!string.IsNullOrWhiteSpace(e.CatalogGame))
@@ -181,6 +183,7 @@ namespace QuiverLibrary.Core
                     LauncherFolderName = app.FolderName,
                     GameKey = e.Key.Trim(),
                     GameBuilt = e.Setup.Built,
+                    IsExtraGame = extra,
                     InstallPath = state.InstallDirectory,
                     Name = e.Name.Trim(),
                     Project = app.Project,
@@ -189,7 +192,8 @@ namespace QuiverLibrary.Core
                     Mods = app.Mods,
                     LibraryArt = cover == null ? null : new QuiverV4LibraryArt { Capsule = cover },
                 };
-            }).ToList();
+            });
+            return (extra ? new[] { app } : new QuiverApp[0]).Concat(games).ToList();
         }
 
         /// <summary>The app of a folder name even when it is split into its games (<see cref="GamesOf"/>).</summary>

@@ -83,6 +83,12 @@ namespace QuiverLibrary.Playnite.Controllers
 
         public override void Uninstall(UninstallActionArgs args)
         {
+            var state = _plugin.GetAppState(Game.GameId);
+            if (state?.App.IsExtraGame == true)
+            {
+                throw new Exception(string.Format(QuiverLibraryPlugin.Loc("LOCQuiverExtraGameUninstall"), Game.Name, _plugin.LauncherNameOf(Game.GameId)));
+            }
+
             var launcher = _plugin.OpenLauncherOf(Game.GameId, Game.Name);
             var done = false;
             _plugin.PlayniteApi.Dialogs.ActivateGlobalProgress(progress =>

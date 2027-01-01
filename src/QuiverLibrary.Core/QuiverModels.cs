@@ -62,6 +62,9 @@ namespace QuiverLibrary.Core
         /// <summary>What is in the app folder once the launcher has set up the game (<see cref="Executables.SetupInfo.Built"/>).</summary>
         public string GameBuilt { get; set; }
 
+        /// <summary>A game inside another one, which is in Playnite too (<see cref="Executables.ExecutableEntry.GamesAreExtra"/>): "the launcher" is that game.</summary>
+        public bool IsExtraGame { get; set; }
+
         /// <summary>The covers of the games on the app's catalog page, by slug (Quiver Launcher 4); null when it has none.</summary>
         public Dictionary<string, string> CatalogGameCovers { get; set; }
 

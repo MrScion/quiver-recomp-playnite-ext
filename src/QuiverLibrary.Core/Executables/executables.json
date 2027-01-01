@@ -1943,6 +1943,44 @@
       ],
       "reviewed": true,
       "source": "open-goal/launcher, src-tauri/src/commands/binaries.rs (generate_launch_game_string, launch_game) and config.rs (get_exec_location): it starts active\\bin\\gk.exe in its installation folder with these arguments, from that folder and without a console window. Seen in an install (launcher 2.13.1, OpenGOAL v0.4.3, 2026-12-28). Only games installed with the launcher's installation folder set to games\\ in its own folder are found: it can be any folder, kept in %APPDATA%\\OpenGOAL-Launcher\\settings.json. After a new OpenGOAL version the launcher has to compile the games again."
+    },
+    {
+      "name": "F-Zero GX",
+      "folderName": "FZeroGX-FZGXNative",
+      "repository": "karamzov123/FZGX-Native",
+      "play": { "file": "F-Zero GX*\\F-Zero GX.exe" },
+      "others": [
+        { "name": "Setup", "file": "make-fzero-gx.exe" }
+      ],
+      "userData": { "portable": "none", "appData": "%APPDATA%\\fzgx", "saves": "card_a;card_b;settings.txt;input.json" },
+      "setup": { "built": "F-Zero GX*\\F-Zero GX.exe" },
+      "gamesAreExtra": true,
+      "games": [
+        {
+          "key": "ax",
+          "name": "F-Zero AX",
+          "catalogGame": "f-zero-ax",
+          "play": { "file": "F-Zero GX*\\F-Zero GX.exe", "environment": [{ "name": "FZGX_AX", "value": "1" }] },
+          "userData": { "portable": "none", "appData": "%APPDATA%\\fzgx", "saves": "card_a;card_b;settings.txt;input.json" },
+          "setup": { "built": "F-Zero GX*\\F-Zero GX.exe" }
+        }
+      ],
+      "reviewed": true,
+      "source": "README.md (v0.2.6): make-fzero-gx.exe makes a folder with the whole game from the player's disc image, 'F-Zero GX (Europe)' in an install (2026-12-31); saves and settings in %APPDATA%\\fzgx. src/platform/main.cpp (v0.2.6): with the variable FZGX_AX set, the game starts in the F-Zero AX mode, the one of Settings > Game > Play F-Zero AX (in the port since v0.2.4)."
+    },
+    {
+      "name": "Dead Rising 2: Case Zero (Forward)",
+      "repository": "pmarcus93/CaseZeroRecompForward",
+      "folderName": "DeadRising2CaseZero-CaseZeroRecompForward",
+      "play": { "file": "cz_runtime.exe", "arguments": "--play" },
+      "others": [
+        { "name": "Setup", "file": "cz_runtime.exe" }
+      ],
+      "userData": { "portable": "none", "appData": "%USERPROFILE%\\Saved Games\\Dead Rising 2 Case Zero" },
+      "achievements": { "kind": "custom" },
+      "setup": { "built": "assets\\game\\default.xex" },
+      "reviewed": true,
+      "source": "recomplauncher.json (v1.7.0): --play starts the game without its start window; assets\\game\\default.xex once prepared. User data: the same Saved Games folder as wivi514's recomp, which it continues, seen in an install (2027-01-01)."
     }
   ]
 }

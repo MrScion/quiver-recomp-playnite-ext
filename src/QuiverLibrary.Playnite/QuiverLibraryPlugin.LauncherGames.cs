@@ -43,6 +43,14 @@ namespace QuiverLibrary.Playnite
             return name;
         }
 
+        /// <summary>The name of the app a game is in.</summary>
+        internal string LauncherNameOf(string gameId)
+        {
+            var folder = QuiverApp.LauncherOf(gameId);
+            var app = GetData().FindWholeApp(folder);
+            return app == null ? folder : QuiverGameNaming.DisplayName(app);
+        }
+
         private void StartLauncher(QuiverAppState state)
         {
             var plan = ExecutablePlanner.Plan(state.InstallDirectory, LoadExecutables().Find(state.App),
@@ -113,7 +121,7 @@ namespace QuiverLibrary.Playnite
             try
             {
                 var data = GetData();
-                var launchers = data.LoadApps().Where(a => a.GameKey != null).Select(a => a.LauncherFolderName).Distinct(StringComparer.OrdinalIgnoreCase);
+                var launchers = data.LoadApps().Where(a => a.GameKey != null && !a.IsExtraGame).Select(a => a.LauncherFolderName).Distinct(StringComparer.OrdinalIgnoreCase);
                 foreach (var app in launchers.Select(data.FindWholeApp).Where(a => a != null))
                 {
                     var name = QuiverGameNaming.DisplayName(app);

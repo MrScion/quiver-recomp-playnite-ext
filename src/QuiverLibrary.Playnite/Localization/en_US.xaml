@@ -187,6 +187,7 @@
     <sys:String x:Key="LOCQuiverMenuOpenLauncher">Open {0}</sys:String>
     <sys:String x:Key="LOCQuiverLauncherGameInstall">{1} has been opened: install {0} there. Playnite marks it as installed when it is ready.</sys:String>
     <sys:String x:Key="LOCQuiverLauncherGameUninstall">Uninstall {0} in {1}, which has been opened. Waiting for it to finish...</sys:String>
+    <sys:String x:Key="LOCQuiverExtraGameUninstall">{0} is part of {1}: uninstall {1} to remove both.</sys:String>
     <sys:String x:Key="LOCQuiverLauncherGameNoLauncher">{0} is set up with {1}, which is not installed: install it in Quiver Launcher first.</sys:String>
     <!-- Apps outside Quiver Launcher (executables.json "standalone") -->
     <sys:String x:Key="LOCQuiverMenuStandaloneUpdate">Check GitHub for a new version...</sys:String>
