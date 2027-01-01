@@ -427,22 +427,36 @@ namespace QuiverLibrary.Core.Tests
         }
 
         [Fact]
-        public void Plan_BundledNebulaEntry_PlaysTheHighestVersion()
+        public void Plan_BundledNebulaEntry_PlaysTheStarterOfTheInstallFolder()
         {
             using (var temp = new TempDirectory())
             {
-                temp.WriteFile(@"Game\versions\1.0.0\Nebula.exe");
-                var play = temp.WriteFile(@"Game\versions\1.0.10\Nebula.exe");
-                var settings = temp.WriteFile(@"Game\versions\1.0.10\NebulaSettings.exe");
-                temp.WriteFile(@"Game\versions\1.0.9\NebulaSettings.exe");
-                var setup = temp.WriteFile(@"Game\staging\nebula-recomp-1.0.10.exe");
-                temp.WriteFile(@"Game\toolchain\abc\cmake\bin\cmake.exe");
+                var play = temp.WriteFile(@"Game\Nebula.exe");
+                var setup = temp.WriteFile(@"Game\Nebula-Setup.exe");
+                temp.WriteFile(@"Game\versions\2.0.2\Nebula.exe");
+                temp.WriteFile(@"Game\versions\2.0.2\NebulaVk.exe");
                 var app = new QuiverApp { Name = "Super Mario Galaxy", FolderName = "SuperMarioGalaxy-Nebula", Repository = "keepvaibin/nebula" };
 
                 var plan = ExecutablePlanner.Plan(temp.Combine("Game"), ExecutableDatabase.Load(null).Find(app));
 
                 Assert.Equal(play, plan.Play.Path);
-                Assert.Equal(new[] { settings, setup }, plan.Others.Select(o => o.Path));
+                Assert.Equal(new[] { setup }, plan.Others.Select(o => o.Path));
+            }
+        }
+
+        [Fact]
+        public void Plan_BundledStuntRaceFxRemasteredEntry_PlaysTheFinishedGame_NotTheOldBuild()
+        {
+            using (var temp = new TempDirectory())
+            {
+                var play = temp.WriteFile(@"Game\Stunt Race FX.exe");
+                temp.WriteFile(@"Game\StuntRaceFXBuilder.exe");
+                temp.WriteFile(@"Game\game\stuntracefx.exe");
+                var app = new QuiverApp { Name = "Stunt Race FX", FolderName = "StuntRaceFX-StuntRaceFXRemastered", Repository = "jeff-strutb/stuntracefx" };
+
+                var plan = ExecutablePlanner.Plan(temp.Combine("Game"), ExecutableDatabase.Load(null).Find(app));
+
+                Assert.Equal(play, plan.Play.Path);
             }
         }
 

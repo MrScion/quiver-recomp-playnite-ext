@@ -14,14 +14,13 @@
     {
       "name": "Super Mario Galaxy",
       "repository": "keepvaibin/nebula",
-      "play": { "file": "Nebula.exe", "searchSubfolders": true },
+      "play": { "file": "Nebula.exe" },
       "others": [
-        { "name": "Settings", "file": "NebulaSettings.exe", "searchSubfolders": true },
-        { "name": "Setup", "file": "staging\\nebula-recomp-*.exe" }
+        { "name": "Setup", "file": "Nebula-Setup.exe" }
       ],
       "reviewed": true,
-      "source": "README and installer/src/Setup/Support.cs: each version is installed in versions\\<version>\\ (current.json names the current one); its Nebula.exe starts the game (the Start menu shortcut) and NebulaSettings.exe changes settings. The folder also holds the compiler toolchain (toolchain\\, about 150 programs). User data: README: saves in %LOCALAPPDATA%\\Nebula\\saves.",
-      "userData": { "portable": "none", "appData": "%LOCALAPPDATA%\\Nebula", "saves": "saves" }
+      "source": "v2: docs/using-nebula and installer/native/start.cpp: the Nebula.exe of the install folder starts the current version (versions\\<version>\\Nebula.exe) with the game and save folders it needs; the settings are inside the game. Nebula-Setup.exe installs, updates and repairs. User data: installer/native/common.cpp: with portable.txt in the install folder everything is in data\\ there, else in %LOCALAPPDATA%\\Nebula.",
+      "userData": { "portable": "builtin", "local": "data", "saves": "saves" }
     },
     {
       "name": "The Simpsons Game",
@@ -1656,13 +1655,10 @@
       "name": "Stunt Race FX",
       "folderName": "StuntRaceFX-StuntRaceFXRemastered",
       "repository": "jeff-strutb/stuntracefx",
-      "play": { "file": "game\\stuntracefx.exe" },
-      "others": [
-        { "name": "Setup", "file": "StuntRaceFXBuilder.exe" }
-      ],
+      "play": { "file": "Stunt Race FX.exe" },
       "reviewed": true,
-      "source": "Seen in the other PC's install (2026-12-18): StuntRaceFXBuilder.exe builds the game into game\\ (game\\stuntracefx.exe and its shaders). Where it saves is not known yet.",
-      "setup": { "kind": "builder" }
+      "source": "README.txt of v1.4: since v1.3 there is no Builder; 'Stunt Race FX.exe' is the finished game and asks for the ROM the first time (data\\). game\\stuntracefx.exe is the one the Builder of v1.2 and older made. User data: README.txt: records and settings in the folder save\\ beside it.",
+      "userData": { "portable": "builtin", "local": "save" }
     },
     {
       "name": "Sly Cooper and the Thievius Raccoonus",

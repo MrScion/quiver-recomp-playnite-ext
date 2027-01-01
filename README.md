@@ -213,6 +213,10 @@ Achievements extension knows none of these games. What the extension does today
 
 ## Changelog
 
+**0.4.21**
+- Stunt Race FX (Remastered): Play starts v1.3 and later, which no longer have a Builder. Its saves are found in `save`.
+- Super Mario Galaxy (Nebula): Play starts v2, and its saves are found in the new `data` folder.
+
 **0.4.20**
 - New "HD Textures" tag in Playnite, to filter the games with HD textures: give the app a tag with that name in Quiver
   Launcher and it is added on the next library update, also to games already imported. Removing it in Quiver removes it here.
