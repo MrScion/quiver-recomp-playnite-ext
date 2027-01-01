@@ -46,6 +46,12 @@ namespace QuiverLibrary.Core
             new QuiverFeature("split-screen-coop", "Split-Screen Co-op", "split-screen co-op"),
         };
 
+        /// <summary>
+        /// The player's own Quiver tag (any case) for the games with HD textures, and the Playnite tag it becomes.
+        /// Unlike the project types, it is kept in step on every library update, also for games already imported.
+        /// </summary>
+        public const string HdTexturesTag = "HD Textures";
+
         private static readonly KeyValuePair<string, string[]>[] ProjectTypes =
         {
             new KeyValuePair<string, string[]>("Recompilation", new[] { "recompilation", "recomp" }),
@@ -80,6 +86,8 @@ namespace QuiverLibrary.Core
             var tags = TagSet(app);
             return ProjectTypes.Where(p => p.Value.Any(tags.Contains)).Select(p => p.Key).ToList();
         }
+
+        public static bool HasHdTextures(QuiverApp app) => TagSet(app).Contains(HdTexturesTag);
 
         /// <summary>One link per mod source: "Mods (Thunderstore)" → its page.</summary>
         public static List<KeyValuePair<string, string>> ModLinksFor(QuiverApp app)

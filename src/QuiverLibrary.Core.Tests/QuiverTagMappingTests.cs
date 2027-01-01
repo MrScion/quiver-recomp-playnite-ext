@@ -34,6 +34,15 @@ namespace QuiverLibrary.Core.Tests
         }
 
         [Fact]
+        public void HasHdTextures_IgnoresCase_IsNotAProjectType()
+        {
+            Assert.True(QuiverTagMapping.HasHdTextures(App("funcionando", " hd textures ")));
+            Assert.False(QuiverTagMapping.HasHdTextures(App("funcionando", "textures")));
+            Assert.False(QuiverTagMapping.HasHdTextures(new QuiverApp { FolderName = "Game" }));
+            Assert.Empty(QuiverTagMapping.ProjectTypeTagsFor(App("HD Textures")));
+        }
+
+        [Fact]
         public void TagsMissing_GiveNothing()
         {
             var app = new QuiverApp { FolderName = "Game" };

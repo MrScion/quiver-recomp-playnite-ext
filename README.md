@@ -213,6 +213,10 @@ Achievements extension knows none of these games. What the extension does today
 
 ## Changelog
 
+**0.4.20**
+- New "HD Textures" tag in Playnite, to filter the games with HD textures: give the app a tag with that name in Quiver
+  Launcher and it is added on the next library update, also to games already imported. Removing it in Quiver removes it here.
+
 **0.4.19**
 - Crash Team Racing: Nitro-Fueled (OCTR): Play starts the game without the launcher's window; the launcher is still among
   the game's other actions. Its saves are found in the new `data` folder, for **Open saves folder** and the Ludusavi backups.

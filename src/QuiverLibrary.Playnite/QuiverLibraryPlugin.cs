@@ -446,6 +446,11 @@ namespace QuiverLibrary.Playnite
                         changed = true;
                     }
 
+                    if (SyncTag(game, QuiverTagMapping.HdTexturesTag, QuiverTagMapping.HasHdTextures(state.App)))
+                    {
+                        changed = true;
+                    }
+
                     if (syncLastPlayed && state.InstalledInQuiver && SyncLastPlayedTime(game, data.IsV4 ? null : state.InstallDirectory, quiverLastPlayed))
                     {
                         changed = true;
@@ -499,7 +504,7 @@ namespace QuiverLibrary.Playnite
                     updated.ForEach(g => PlayniteApi.Database.Games.Update(g));
                 }
 
-                Logger.Info($"Updated the other actions, last played time, platform or \"{SetupPendingTag}\" tag of {updated.Count} Quiver game(s).");
+                Logger.Info($"Updated the other actions, last played time, platform or tags of {updated.Count} Quiver game(s).");
             }
 
             MakePortable(plans, executables);
@@ -886,6 +891,11 @@ namespace QuiverLibrary.Playnite
             }
 
             var tags = QuiverTagMapping.ProjectTypeTagsFor(app);
+            if (QuiverTagMapping.HasHdTextures(app))
+            {
+                tags.Add(QuiverTagMapping.HdTexturesTag);
+            }
+
             if (tags.Count > 0)
             {
                 game.Tags = new HashSet<MetadataProperty>(tags.Select(t => new MetadataNameProperty(t)));
@@ -1036,23 +1046,27 @@ namespace QuiverLibrary.Playnite
         }
 
         /// <summary>
-        /// Adds or removes the <see cref="SetupPendingTag"/> tag (created the first time it is needed).
-        /// Returns true when the game changed and needs saving.
+        /// Adds or removes the <see cref="SetupPendingTag"/> tag. Returns true when the game changed and needs saving.
         /// </summary>
-        private bool SyncSetupPendingTag(Game game, bool pending)
+        private bool SyncSetupPendingTag(Game game, bool pending) => SyncTag(game, SetupPendingTag, pending);
+
+        /// <summary>
+        /// Adds or removes a tag (created the first time it is needed). Returns true when the game changed and needs saving.
+        /// </summary>
+        private bool SyncTag(Game game, string name, bool wanted)
         {
-            var tag = PlayniteApi.Database.Tags.FirstOrDefault(t => string.Equals(t.Name, SetupPendingTag, StringComparison.OrdinalIgnoreCase));
+            var tag = PlayniteApi.Database.Tags.FirstOrDefault(t => string.Equals(t.Name, name, StringComparison.OrdinalIgnoreCase));
             var has = tag != null && game.TagIds != null && game.TagIds.Contains(tag.Id);
-            if (has == pending)
+            if (has == wanted)
             {
                 return false;
             }
 
-            if (pending)
+            if (wanted)
             {
                 if (tag == null)
                 {
-                    tag = new Tag(SetupPendingTag);
+                    tag = new Tag(name);
                     PlayniteApi.Database.Tags.Add(tag);
                 }
 
